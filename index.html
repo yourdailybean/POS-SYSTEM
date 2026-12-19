@@ -1,0 +1,3271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YourDailyBean POS — Motion Drive Cafe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        forest: {
+                            700: '#275949',
+                            800: '#1b3428',
+                            900: '#13261d',
+                            950: '#0b1812',
+                        },
+                        cream: {
+                            50: '#fdfbf7',
+                            100: '#f7f4ec',
+                            200: '#ebe3d3',
+                            300: '#dacdb5',
+                        },
+                        espresso: {
+                            light: '#e3c68b',
+                            gold: '#c89b54',
+                            dark: '#9e7535',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f7f4ec; }
+        ::-webkit-scrollbar-thumb { background: #c5b699; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #9e8d6f; }
+
+        @keyframes shakeX {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake { animation: shakeX 0.35s ease-in-out; }
+
+        @media print {
+            body.print-mode-receipt * { visibility: hidden !important; }
+            body.print-mode-receipt #receipt-modal,
+            body.print-mode-receipt #printable-receipt-area,
+            body.print-mode-receipt #printable-receipt-area * {
+                visibility: visible !important;
+            }
+            body.print-mode-receipt #receipt-modal {
+                position: fixed !important;
+                inset: 0 !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                display: block !important;
+            }
+            body.print-mode-receipt #receipt-modal-card {
+                box-shadow: none !important;
+                border: none !important;
+                max-width: 80mm !important;
+                width: 80mm !important;
+                margin: 0 !important;
+                border-radius: 0 !important;
+            }
+            body.print-mode-receipt #printable-receipt-area {
+                width: 80mm !important;
+                padding: 8px !important;
+                background: #ffffff !important;
+                color: #000000 !important;
+                font-size: 11px !important;
+            }
+
+            body.print-mode-report * { visibility: hidden !important; }
+            body.print-mode-report #pdf-report-sheet,
+            body.print-mode-report #pdf-report-sheet * {
+                visibility: visible !important;
+            }
+            body.print-mode-report #pdf-report-sheet {
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                display: block !important;
+                background: #ffffff !important;
+                color: #000000 !important;
+                padding: 12mm !important;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-cream-100 text-forest-950 font-sans antialiased selection:bg-espresso-gold selection:text-forest-950 overflow-x-hidden">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[80] flex flex-col gap-2 pointer-events-none no-print max-w-[92vw]"></div>
+
+    <!-- ===================================================================== -->
+    <!-- APP PASSWORD LOCK OVERLAY (Password: AnaTi@n15)                       -->
+    <!-- ===================================================================== -->
+    <div id="app-lock-screen" class="fixed inset-0 z-[70] bg-forest-950/95 backdrop-blur-md flex items-center justify-center p-4 no-print">
+        <div id="lock-card" class="bg-cream-50 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-espresso-gold/40">
+            <div class="bg-forest-900 px-6 py-7 text-center border-b border-forest-800">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-espresso-gold to-espresso-dark flex items-center justify-center text-forest-950 shadow-lg mb-3 border border-espresso-light/50">
+                    <svg viewBox="0 0 32 32" class="w-9 h-9" fill="none">
+                        <path d="M9 11h14l-1.4 13.5a2 2 0 0 1-2 1.8h-7.2a2 2 0 0 1-2-1.8L9 11Z" fill="#0b1812" stroke="#0b1812" stroke-width="1.5"/>
+                        <path d="M7.5 11h17" stroke="#0b1812" stroke-width="2.2" stroke-linecap="round"/>
+                        <path d="M19 6l-2.5 5" stroke="#0b1812" stroke-width="2" stroke-linecap="round"/>
+                        <ellipse cx="16" cy="18.5" rx="2.8" ry="4" transform="rotate(-20 16 18.5)" fill="#e3c68b"/>
+                        <path d="M15.2 15.2c1.2 1.8 0.4 4.2 1.6 6.5" stroke="#0b1812" stroke-width="1.2" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <h2 class="font-serif italic font-bold text-2xl text-espresso-gold tracking-tight">Motion Drive Cafe</h2>
+                <p class="text-xs font-semibold text-cream-200/80 mt-0.5">by YourDailyBean • POS Security Lock</p>
+            </div>
+
+            <form id="unlock-form" class="p-6 space-y-4">
+                <div>
+                    <label for="lock-password-input" class="text-xs font-extrabold uppercase tracking-wider text-forest-900 block mb-1.5">
+                        Enter Terminal Password
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="lock-password-input" autocomplete="current-password" required placeholder="••••••••••"
+                            class="w-full pl-4 pr-11 py-3 bg-white border border-cream-300 rounded-xl font-mono text-sm text-forest-950 focus:outline-none focus:ring-2 focus:ring-forest-800">
+                        <button type="button" id="toggle-lock-password-btn" aria-label="Show or hide password"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-forest-700 hover:text-forest-950 p-1">
+                            <i id="lock-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p id="lock-error-msg" class="hidden text-xs font-bold text-rose-600 mt-1.5">Incorrect password. Please try again.</p>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-forest-900 hover:bg-forest-800 text-espresso-gold font-extrabold text-sm shadow-lg transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="unlock" class="w-4 h-4"></i>
+                    <span>Unlock YourDailyBean POS</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN POS APPLICATION SHELL                                            -->
+    <!-- ===================================================================== -->
+    <div id="pos-app-shell" class="min-h-screen flex flex-col no-print">
+        <!-- Top Navigation Header -->
+        <header class="bg-forest-950 text-cream-50 shadow-lg border-b border-forest-800 sticky top-0 z-30">
+            <div class="max-w-[1600px] mx-auto px-3 sm:px-5 h-16 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
+                <!-- Brand Identity -->
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-espresso-gold to-espresso-dark flex items-center justify-center text-forest-950 shadow-inner shrink-0 border border-espresso-light/40">
+                        <svg viewBox="0 0 32 32" class="w-6 h-6" fill="none">
+                            <path d="M9 11h14l-1.4 13.5a2 2 0 0 1-2 1.8h-7.2a2 2 0 0 1-2-1.8L9 11Z" fill="#0b1812" stroke="#0b1812" stroke-width="1.5"/>
+                            <path d="M7.5 11h17" stroke="#0b1812" stroke-width="2.2" stroke-linecap="round"/>
+                            <path d="M19 6l-2.5 5" stroke="#0b1812" stroke-width="2" stroke-linecap="round"/>
+                            <ellipse cx="16" cy="18.5" rx="2.8" ry="4" transform="rotate(-20 16 18.5)" fill="#e3c68b"/>
+                            <path d="M15.2 15.2c1.2 1.8 0.4 4.2 1.6 6.5" stroke="#0b1812" stroke-width="1.2" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-bold text-base sm:text-lg leading-none tracking-tight text-cream-50 truncate">
+                                YourDailyBean <span class="text-espresso-gold font-extrabold">POS</span>
+                            </h1>
+                            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-serif italic bg-forest-800 text-espresso-light border border-forest-700">
+                                Motion Drive Cafe
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-cream-200/75 mt-1 hidden sm:block truncate">Specialty Coffee & Refreshments • Terminal #01</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <nav class="flex items-center bg-forest-900/90 p-1 rounded-2xl border border-forest-800 shrink-0">
+                    <button type="button" data-tab="register" id="tab-btn-register" class="tab-btn flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-espresso-gold text-forest-950 shadow">
+                        <i data-lucide="coffee" class="w-4 h-4"></i>
+                        <span>Register</span>
+                    </button>
+                    <button type="button" data-tab="inventory" id="tab-btn-inventory" class="tab-btn flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-cream-200 hover:text-white transition-all">
+                        <i data-lucide="book-open" class="w-4 h-4"></i>
+                        <span>Menu Catalog</span>
+                    </button>
+                    <button type="button" data-tab="sales" id="tab-btn-sales" class="tab-btn flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-cream-200 hover:text-white transition-all">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                        <span>Reports</span>
+                    </button>
+                </nav>
+
+                <!-- Utility Actions -->
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <div class="hidden xl:flex flex-col text-right text-xs mr-1">
+                        <span id="live-clock" class="font-mono font-bold text-espresso-light">--:--:--</span>
+                        <span class="text-cream-200/70 text-[11px]">Cashier #01</span>
+                    </div>
+                    <button type="button" id="header-wifi-orders-btn" title="Incoming Wi-Fi Customer Orders"
+                        class="relative px-2.5 sm:px-3 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-cream-50 border border-forest-700 text-xs font-bold flex items-center gap-1.5 transition-colors">
+                        <span id="pos-wifi-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <i data-lucide="wifi" class="w-4 h-4 text-espresso-gold"></i>
+                        <span class="hidden sm:inline">Wi-Fi Orders</span>
+                        <span id="wifi-orders-badge" class="hidden px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-extrabold animate-bounce">0</span>
+                    </button>
+                    <button type="button" id="header-sound-toggle-btn" title="Toggle Incoming Order Chime"
+                        class="p-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-espresso-light border border-forest-700 text-xs font-bold flex items-center justify-center transition-colors">
+                        <i id="header-sound-icon" data-lucide="volume-2" class="w-4 h-4 text-espresso-gold"></i>
+                    </button>
+                    <button type="button" id="header-wifi-setup-btn" title="Wi-Fi Sync & QR Setup"
+                        class="p-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-espresso-light border border-forest-700 text-xs font-bold flex items-center justify-center transition-colors">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" id="header-lock-btn" title="Lock POS Terminal" class="px-2.5 sm:px-3 py-2 rounded-xl bg-espresso-gold/15 hover:bg-espresso-gold hover:text-forest-950 text-espresso-gold border border-espresso-gold/40 text-xs font-bold flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">Lock</span>
+                    </button>
+                    <button type="button" id="header-reset-btn" title="Restore Default YourDailyBean Menu" class="px-2.5 sm:px-3 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-espresso-light border border-forest-700 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span class="hidden lg:inline">Reset</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 1: REGISTER & MENU CATALOG                                   -->
+        <!-- ================================================================= -->
+        <main id="view-register" class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Left Column: Menu Board & Catalog -->
+            <section class="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
+                <div class="bg-forest-800 text-cream-50 rounded-2xl p-4 sm:p-5 shadow-md border border-forest-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-serif italic text-xl sm:text-2xl font-bold text-espresso-light tracking-wide">Motion Drive Cafe</span>
+                            <span class="text-xs px-2.5 py-0.5 rounded-full bg-forest-950/70 text-espresso-gold font-semibold border border-espresso-gold/30">by YourDailyBean</span>
+                        </div>
+                        <p class="text-xs text-cream-200/80 mt-1">Select a coffee or beverage below. Coffee items include optional add-ons (+₱20–₱30).</p>
+                    </div>
+                    <button type="button" id="register-add-product-btn" class="px-4 py-2.5 bg-espresso-gold hover:bg-espresso-dark text-forest-950 font-extrabold text-xs sm:text-sm rounded-xl shadow flex items-center justify-center gap-2 shrink-0 transition-colors">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Add New Item</span>
+                    </button>
+                </div>
+
+                <!-- Search & Category Filter Bar -->
+                <div class="bg-cream-50 p-3.5 rounded-2xl shadow-sm border border-cream-300/90 flex flex-col gap-3">
+                    <div class="relative">
+                        <i data-lucide="search" class="w-4 h-4 text-forest-700/60 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="product-search" placeholder="Search menu (e.g., Spanish Latte, Americano, Pocari Sweat, Water)..."
+                            class="w-full pl-10 pr-10 py-2.5 bg-cream-100/70 border border-cream-300 rounded-xl text-sm text-forest-950 placeholder:text-forest-800/50 focus:outline-none focus:ring-2 focus:ring-forest-800 focus:bg-white transition-all">
+                        <button type="button" id="clear-search-btn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-forest-700/60 hover:text-forest-950">
+                            <i data-lucide="x-circle" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto pb-0.5"></div>
+                </div>
+
+                <!-- Menu Grid -->
+                <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4"></div>
+            </section>
+
+            <!-- Right Column: Order Cart & Checkout Panel -->
+            <aside class="lg:col-span-5 xl:col-span-4 flex flex-col bg-cream-50 rounded-2xl shadow-md border border-cream-300/90 lg:h-[calc(100vh-6.75rem)] lg:sticky lg:top-22 overflow-hidden">
+                <div class="p-4 border-b border-cream-200 bg-forest-900 text-cream-50 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-espresso-gold animate-pulse"></span>
+                            <h2 class="font-bold text-base text-cream-50">Current Order</h2>
+                            <span id="cart-count-pill" class="bg-espresso-gold text-forest-950 text-xs font-extrabold px-2 py-0.5 rounded-full">0</span>
+                        </div>
+                        <button type="button" id="clear-cart-btn" class="text-xs font-semibold text-rose-300 hover:text-rose-200 hover:bg-forest-800 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-1.5 bg-forest-950 p-1 rounded-xl border border-forest-800">
+                        <button type="button" data-order-type="Dine-In" class="order-type-btn py-1.5 rounded-lg text-xs font-bold transition-all bg-espresso-gold text-forest-950 shadow-sm">
+                            Dine-In
+                        </button>
+                        <button type="button" data-order-type="Takeout" class="order-type-btn py-1.5 rounded-lg text-xs font-semibold text-cream-200 hover:text-white transition-all">
+                            Takeout
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <div class="relative flex-1">
+                            <i data-lucide="user" class="w-4 h-4 text-espresso-gold absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="customer-name-input" value="Walk-in Guest" placeholder="Guest Name or Table #..."
+                                class="w-full pl-9 pr-3 py-2 bg-forest-950/90 border border-forest-700 rounded-xl text-xs font-medium text-cream-50 placeholder:text-cream-200/40 focus:outline-none focus:ring-2 focus:ring-espresso-gold">
+                        </div>
+                        <button type="button" id="quick-customer-btn" title="Set Guest Name / Table #" class="p-2 bg-forest-800 border border-forest-700 hover:bg-forest-700 rounded-xl text-espresso-light transition-colors">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="cart-items-container" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 min-h-[200px] bg-cream-50"></div>
+
+                <div class="p-4 border-t border-cream-300 bg-cream-100 space-y-3">
+                    <div>
+                        <label class="text-[11px] font-bold uppercase tracking-wider text-forest-800 mb-1.5 block">Discount / Privilege</label>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" data-discount="none" class="discount-btn py-1.5 px-2 rounded-xl border text-xs font-bold transition-all bg-forest-900 text-espresso-gold border-forest-900">
+                                Regular
+                            </button>
+                            <button type="button" data-discount="promo10" class="discount-btn py-1.5 px-2 rounded-xl border text-xs font-semibold transition-all bg-white text-forest-900 border-cream-300 hover:border-forest-700">
+                                10% Promo
+                            </button>
+                            <button type="button" data-discount="sc_pwd" class="discount-btn py-1.5 px-2 rounded-xl border text-xs font-semibold transition-all bg-white text-forest-900 border-cream-300 hover:border-forest-700">
+                                20% SC/PWD
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5 text-xs sm:text-sm pt-1">
+                        <div class="flex justify-between text-forest-800">
+                            <span>Subtotal (VAT Inclusive)</span>
+                            <span id="summary-subtotal" class="font-mono font-semibold">₱0.00</span>
+                        </div>
+                        <div class="flex justify-between text-forest-700/80 text-xs">
+                            <span id="summary-vat-label">VAT (12% Included)</span>
+                            <span id="summary-vat" class="font-mono">₱0.00</span>
+                        </div>
+                        <div id="discount-row" class="hidden flex justify-between text-emerald-700 font-semibold">
+                            <span id="summary-discount-label">Discount</span>
+                            <span id="summary-discount" class="font-mono">-₱0.00</span>
+                        </div>
+                        <div class="flex justify-between items-baseline pt-2 border-t border-cream-300">
+                            <span class="font-extrabold text-forest-950 text-base">Grand Total</span>
+                            <span id="summary-total" class="font-mono font-extrabold text-xl text-forest-900">₱0.00</span>
+                        </div>
+                    </div>
+
+                    <button type="button" id="checkout-btn" disabled
+                        class="w-full py-3.5 px-4 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:bg-cream-300 disabled:text-forest-800/40 disabled:cursor-not-allowed text-espresso-gold font-extrabold text-sm sm:text-base shadow-lg shadow-forest-950/15 disabled:shadow-none transition-all flex items-center justify-center gap-2 active:scale-[0.99] border border-forest-700 disabled:border-cream-300">
+                        <i data-lucide="credit-card" class="w-5 h-5"></i>
+                        <span>Charge <span id="checkout-btn-amount" class="font-mono">₱0.00</span></span>
+                    </button>
+                </div>
+            </aside>
+        </main>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 2: MENU CATALOG MANAGEMENT (NO STOCK TRACKING)               -->
+        <!-- ================================================================= -->
+        <main id="view-inventory" class="hidden flex-1 max-w-[1600px] w-full mx-auto p-4 lg:p-6 space-y-5">
+            <div class="bg-cream-50 p-5 rounded-2xl shadow-sm border border-cream-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-forest-950">Menu Catalog Management</h2>
+                    <p class="text-sm text-forest-700">Manage YourDailyBean coffee & beverage prices, custom photos/icons, and add-on options.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="relative">
+                        <i data-lucide="search" class="w-4 h-4 text-forest-700/60 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="inventory-search" placeholder="Filter menu items..."
+                            class="pl-9 pr-3 py-2 bg-cream-100 border border-cream-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-forest-800">
+                    </div>
+                    <button type="button" id="inv-add-product-btn" class="px-4 py-2.5 bg-forest-900 hover:bg-forest-800 text-espresso-gold font-bold text-sm rounded-xl shadow-sm flex items-center gap-2 transition-colors">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Add New Item</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-cream-50 rounded-2xl shadow-sm border border-cream-300 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-forest-900 text-cream-50 text-xs font-bold uppercase tracking-wider">
+                                <th class="py-3.5 px-4">Drink / Product</th>
+                                <th class="py-3.5 px-4">SKU</th>
+                                <th class="py-3.5 px-4">Category</th>
+                                <th class="py-3.5 px-4 text-right">Unit Cost</th>
+                                <th class="py-3.5 px-4 text-right">Menu Price</th>
+                                <th class="py-3.5 px-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-table-body" class="divide-y divide-cream-200 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 3: SALES REPORTS, PDF EXPORT & TRANSACTION LOG               -->
+        <!-- ================================================================= -->
+        <main id="view-sales" class="hidden flex-1 max-w-[1600px] w-full mx-auto p-4 lg:p-6 space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-cream-50 p-5 rounded-2xl shadow-sm border border-cream-300 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-forest-900 text-espresso-gold flex items-center justify-center shrink-0">
+                        <i data-lucide="banknote" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-forest-700">Total Revenue</p>
+                        <h3 id="kpi-gross-sales" class="text-2xl font-extrabold font-mono text-forest-950 mt-0.5">₱0.00</h3>
+                    </div>
+                </div>
+
+                <div class="bg-cream-50 p-5 rounded-2xl shadow-sm border border-cream-300 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-espresso-gold/25 text-forest-950 flex items-center justify-center shrink-0">
+                        <i data-lucide="receipt" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-forest-700">Completed Orders</p>
+                        <h3 id="kpi-tx-count" class="text-2xl font-extrabold font-mono text-forest-950 mt-0.5">0</h3>
+                    </div>
+                </div>
+
+                <div class="bg-cream-50 p-5 rounded-2xl shadow-sm border border-cream-300 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-900 flex items-center justify-center shrink-0">
+                        <i data-lucide="trending-up" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-forest-700">Avg. Order Value</p>
+                        <h3 id="kpi-aov" class="text-2xl font-extrabold font-mono text-forest-950 mt-0.5">₱0.00</h3>
+                    </div>
+                </div>
+
+                <div class="bg-cream-50 p-5 rounded-2xl shadow-sm border border-cream-300 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-900 flex items-center justify-center shrink-0">
+                        <i data-lucide="award" class="w-6 h-6"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold uppercase tracking-wider text-forest-700">Bestseller & Catalog</p>
+                        <div class="flex items-baseline gap-2 mt-0.5">
+                            <h3 id="kpi-top-item" class="text-sm font-extrabold text-forest-950 truncate">N/A</h3>
+                        </div>
+                        <p id="kpi-catalog-note" class="text-[11px] text-forest-700 mt-0.5">0 active menu items</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-cream-50 rounded-2xl shadow-sm border border-cream-300 overflow-hidden">
+                <div class="p-5 border-b border-cream-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-forest-950">YourDailyBean Transaction Log</h2>
+                        <p class="text-xs text-forest-700">Export PDF/CSV reports, reprint receipts, or delete/clear order records.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <select id="sales-method-filter" class="px-3 py-2 bg-cream-100 border border-cream-300 rounded-xl text-xs font-semibold text-forest-900 focus:outline-none focus:ring-2 focus:ring-forest-800">
+                            <option value="All">All Payment Methods</option>
+                            <option value="Cash">Cash</option>
+                            <option value="GCash / Maya">GCash / Maya</option>
+                            <option value="Card">Credit / Debit Card</option>
+                        </select>
+                        <div class="relative flex-1 sm:w-56">
+                            <i data-lucide="search" class="w-4 h-4 text-forest-700/60 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="sales-search" placeholder="Search OR # or Guest..."
+                                class="w-full pl-9 pr-3 py-2 bg-cream-100 border border-cream-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-forest-800">
+                        </div>
+                        <button type="button" id="export-pdf-btn" class="px-3.5 py-2 rounded-xl bg-espresso-gold hover:bg-espresso-dark text-forest-950 font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition-colors">
+                            <i data-lucide="file-text" class="w-4 h-4"></i>
+                            <span>Export PDF</span>
+                        </button>
+                        <button type="button" id="export-csv-btn" class="px-3.5 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-espresso-gold font-bold text-xs flex items-center gap-1.5 transition-colors">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>Export CSV</span>
+                        </button>
+                        <button type="button" id="clear-all-sales-btn" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 font-bold text-xs flex items-center gap-1.5 transition-colors">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            <span>Clear All</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-forest-900 text-cream-50 text-xs font-bold uppercase tracking-wider">
+                                <th class="py-3.5 px-4">Receipt #</th>
+                                <th class="py-3.5 px-4">Date & Time</th>
+                                <th class="py-3.5 px-4">Guest</th>
+                                <th class="py-3.5 px-4">Type</th>
+                                <th class="py-3.5 px-4">Payment</th>
+                                <th class="py-3.5 px-4 text-center">Items</th>
+                                <th class="py-3.5 px-4 text-right">Total</th>
+                                <th class="py-3.5 px-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sales-table-body" class="divide-y divide-cream-200 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- PRINTABLE PDF REPORT SHEET -->
+    <div id="pdf-report-sheet" class="hidden"></div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: CHECKOUT PAYMENT MODAL                                       -->
+    <!-- ===================================================================== -->
+    <div id="checkout-modal" class="hidden fixed inset-0 z-40 bg-forest-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-cream-50 rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-cream-300">
+            <div class="px-6 py-4 bg-forest-950 text-cream-50 flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-lg">YourDailyBean Checkout</h3>
+                    <p class="text-xs text-espresso-light" id="checkout-modal-subtitle">Walk-in Guest • Dine-In</p>
+                </div>
+                <button type="button" data-close-modal="checkout-modal" class="p-1.5 rounded-xl text-cream-200 hover:text-white hover:bg-forest-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <div class="bg-forest-900 text-cream-50 border border-forest-700 rounded-2xl p-4 text-center">
+                    <span class="text-xs font-bold uppercase tracking-wider text-espresso-light">Total Amount Due</span>
+                    <div id="modal-amount-due" class="text-3xl font-extrabold font-mono text-espresso-gold mt-1">₱0.00</div>
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold uppercase tracking-wider text-forest-800 mb-2 block">Payment Method</label>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <button type="button" data-pay-method="Cash" class="pay-method-btn flex flex-col items-center gap-1.5 p-3 rounded-2xl border-2 border-forest-900 bg-forest-900 text-espresso-gold font-bold text-xs transition-all">
+                            <i data-lucide="banknote" class="w-5 h-5"></i>
+                            <span>Cash</span>
+                        </button>
+                        <button type="button" data-pay-method="GCash / Maya" class="pay-method-btn flex flex-col items-center gap-1.5 p-3 rounded-2xl border-2 border-cream-300 bg-white hover:border-forest-700 text-forest-900 font-bold text-xs transition-all">
+                            <i data-lucide="smartphone" class="w-5 h-5"></i>
+                            <span>GCash / Maya</span>
+                        </button>
+                        <button type="button" data-pay-method="Card" class="pay-method-btn flex flex-col items-center gap-1.5 p-3 rounded-2xl border-2 border-cream-300 bg-white hover:border-forest-700 text-forest-900 font-bold text-xs transition-all">
+                            <i data-lucide="credit-card" class="w-5 h-5"></i>
+                            <span>Credit / Debit</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="payment-fields-cash" class="space-y-3">
+                    <div>
+                        <label for="cash-tendered-input" class="text-xs font-bold text-forest-900 mb-1 block">Cash Tendered (₱)</label>
+                        <input type="number" step="0.01" min="0" id="cash-tendered-input" placeholder="0.00"
+                            class="w-full px-4 py-3 text-xl font-mono font-bold bg-white border border-cream-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-forest-800">
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-2">
+                        <button type="button" data-quick-cash="exact" class="quick-cash-btn py-2 px-2 rounded-xl bg-cream-200 hover:bg-cream-300 text-forest-950 font-bold text-xs transition-colors">Exact</button>
+                        <button type="button" data-quick-cash="200" class="quick-cash-btn py-2 px-2 rounded-xl bg-cream-200 hover:bg-cream-300 text-forest-950 font-mono font-bold text-xs transition-colors">₱200</button>
+                        <button type="button" data-quick-cash="500" class="quick-cash-btn py-2 px-2 rounded-xl bg-cream-200 hover:bg-cream-300 text-forest-950 font-mono font-bold text-xs transition-colors">₱500</button>
+                        <button type="button" data-quick-cash="1000" class="quick-cash-btn py-2 px-2 rounded-xl bg-cream-200 hover:bg-cream-300 text-forest-950 font-mono font-bold text-xs transition-colors">₱1,000</button>
+                    </div>
+
+                    <div class="flex items-center justify-between p-3.5 rounded-xl bg-cream-200/70 border border-cream-300">
+                        <span class="text-xs font-bold uppercase tracking-wider text-forest-800">Change Due</span>
+                        <span id="cash-change-display" class="text-xl font-mono font-extrabold text-forest-950">₱0.00</span>
+                    </div>
+                </div>
+
+                <div id="payment-fields-digital" class="hidden space-y-3">
+                    <div>
+                        <label id="digital-ref-label" for="payment-ref-input" class="text-xs font-bold text-forest-900 mb-1 block">GCash / Maya Reference Number *</label>
+                        <input type="text" id="payment-ref-input" placeholder="e.g., 9012 4481 2039"
+                            class="w-full px-4 py-3 font-mono text-sm bg-white border border-cream-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-forest-800">
+                        <p class="text-[11px] text-forest-700 mt-1">Enter transaction reference or terminal approval code.</p>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex items-center gap-3">
+                    <button type="button" data-close-modal="checkout-modal" class="flex-1 py-3 px-4 rounded-xl border border-cream-300 bg-white text-forest-900 font-semibold text-sm hover:bg-cream-100 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="button" id="confirm-sale-btn" disabled
+                        class="flex-[2] py-3 px-4 rounded-xl bg-forest-900 hover:bg-forest-800 disabled:bg-cream-300 disabled:text-forest-800/40 disabled:cursor-not-allowed text-espresso-gold font-extrabold text-sm shadow-lg transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        <span>Complete Order</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: THERMAL RECEIPT PREVIEW & PRINT MODAL                        -->
+    <!-- ===================================================================== -->
+    <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-forest-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="receipt-modal-card" class="bg-white rounded-3xl shadow-2xl max-w-sm w-full overflow-hidden border border-cream-300 flex flex-col max-h-[92vh]">
+            <div class="px-5 py-3.5 bg-forest-950 text-cream-50 flex items-center justify-between no-print">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="receipt" class="w-4 h-4 text-espresso-gold"></i>
+                    <span class="font-bold text-sm">Official Receipt</span>
+                </div>
+                <button type="button" data-close-modal="receipt-modal" class="p-1 rounded-lg text-cream-200 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="printable-receipt-area" class="p-6 overflow-y-auto font-mono text-xs text-slate-900 space-y-3 bg-white"></div>
+
+            <div class="p-4 bg-cream-100 border-t border-cream-300 flex items-center gap-2.5 no-print">
+                <button type="button" id="print-receipt-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-forest-900 hover:bg-forest-800 text-espresso-gold font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Print Receipt</span>
+                </button>
+                <button type="button" data-close-modal="receipt-modal" class="flex-1 py-2.5 px-4 rounded-xl bg-espresso-gold hover:bg-espresso-dark text-forest-950 font-extrabold text-xs sm:text-sm transition-colors">
+                    New Order
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: ADD / EDIT PRODUCT MODAL (NO STOCK FIELDS)                   -->
+    <!-- ===================================================================== -->
+    <div id="product-modal" class="hidden fixed inset-0 z-40 bg-forest-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-cream-50 rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-cream-300 flex flex-col max-h-[92vh]">
+            <div class="px-6 py-4 bg-forest-950 text-cream-50 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 id="product-modal-title" class="font-bold text-lg">Add Menu Item</h3>
+                    <p class="text-xs text-espresso-light">Upload a product photo, choose a visual drink icon, and set add-on options.</p>
+                </div>
+                <button type="button" data-close-modal="product-modal" class="p-1.5 rounded-xl text-cream-200 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="product-form" class="p-6 space-y-4 overflow-y-auto">
+                <input type="hidden" id="prod-id">
+                <input type="hidden" id="prod-visual" value="latte">
+
+                <div class="p-4 rounded-2xl bg-cream-100 border border-cream-300 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3.5">
+                            <div id="prod-visual-preview" class="w-16 h-16 rounded-2xl bg-white border-2 border-espresso-gold/60 flex items-center justify-center shrink-0 overflow-hidden shadow-sm"></div>
+                            <div>
+                                <h4 class="text-xs font-extrabold uppercase tracking-wider text-forest-900">Product Photo or Visual Icon</h4>
+                                <p class="text-[11px] text-forest-700 mt-0.5">Upload a photo or pick one of the cafe icons below.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <input type="file" id="prod-photo-upload" accept="image/*" class="hidden">
+                            <button type="button" id="trigger-photo-upload-btn" class="px-3 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-espresso-gold text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                <span>Upload Photo</span>
+                            </button>
+                            <button type="button" id="remove-photo-btn" class="hidden px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-colors">
+                                Remove Photo
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-[11px] font-bold text-forest-800 block mb-1.5">Or Select Built-in Visual Icon:</label>
+                        <div id="visual-icon-picker-grid" class="grid grid-cols-6 sm:grid-cols-12 gap-1.5"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label for="prod-name" class="text-xs font-bold text-forest-900 block mb-1">Item Name *</label>
+                        <input type="text" id="prod-name" required placeholder="e.g., Spanish Latte"
+                            class="w-full px-3.5 py-2.5 bg-white border border-cream-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-forest-800">
+                    </div>
+                    <div>
+                        <label for="prod-sku" class="text-xs font-bold text-forest-900 block mb-1">SKU *</label>
+                        <input type="text" id="prod-sku" required placeholder="YDB-COF-07"
+                            class="w-full px-3.5 py-2.5 bg-white border border-cream-300 rounded-xl font-mono text-sm uppercase focus:outline-none focus:ring-2 focus:ring-forest-800">
+                    </div>
+                    <div>
+                        <label for="prod-category" class="text-xs font-bold text-forest-900 block mb-1">Category *</label>
+                        <input type="text" id="prod-category" list="category-suggestions" required placeholder="Coffee or Beverages"
+                            class="w-full px-3.5 py-2.5 bg-white border border-cream-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-forest-800">
+                        <datalist id="category-suggestions"></datalist>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="prod-desc" class="text-xs font-bold text-forest-900 block mb-1">Menu Description</label>
+                    <input type="text" id="prod-desc" placeholder="e.g., Rich espresso blended with creamy milk and sweet condensed milk."
+                        class="w-full px-3.5 py-2 bg-white border border-cream-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-forest-800">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="prod-cost" class="text-xs font-bold text-forest-900 block mb-1">Unit Cost (₱) *</label>
+                        <input type="number" step="0.01" min="0" id="prod-cost" required placeholder="45.00"
+                            class="w-full px-3.5 py-2.5 bg-white border border-cream-300 rounded-xl font-mono text-sm focus:outline-none focus:ring-2 focus:ring-forest-800">
+                    </div>
+                    <div>
+                        <label for="prod-price" class="text-xs font-bold text-forest-900 block mb-1">Menu Price (₱) *</label>
+                        <input type="number" step="0.01" min="0" id="prod-price" required placeholder="150.00"
+                            class="w-full px-3.5 py-2.5 bg-white border border-cream-300 rounded-xl font-mono text-sm focus:outline-none focus:ring-2 focus:ring-forest-800">
+                    </div>
+                </div>
+
+                <div class="border-t border-cream-300 pt-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="text-xs font-extrabold uppercase tracking-wider text-forest-900">Drink Add-ons & Options</h4>
+                            <p class="text-[11px] text-forest-700">Attach YourDailyBean coffee add-ons or custom choice groups.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" id="preset-coffee-addons-btn" class="px-2.5 py-1.5 rounded-lg bg-forest-900 text-espresso-gold text-xs font-bold hover:bg-forest-800 transition-colors">+ Coffee Add-ons</button>
+                            <button type="button" id="preset-size-btn" class="px-2.5 py-1.5 rounded-lg bg-cream-200 hover:bg-cream-300 text-forest-900 text-xs font-semibold transition-colors">+ Size</button>
+                            <button type="button" id="add-custom-option-group-btn" class="px-2.5 py-1.5 rounded-lg bg-cream-200 hover:bg-cream-300 text-forest-900 text-xs font-semibold transition-colors">+ Custom Group</button>
+                        </div>
+                    </div>
+
+                    <div id="product-options-builder" class="space-y-3"></div>
+                </div>
+
+                <div class="pt-3 border-t border-cream-200 flex justify-end gap-2">
+                    <button type="button" data-close-modal="product-modal" class="px-4 py-2.5 rounded-xl border border-cream-300 bg-white text-forest-900 font-semibold text-sm hover:bg-cream-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-espresso-gold font-extrabold text-sm shadow-sm">Save Menu Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: ADD-ONS & OPTION SELECTOR MODAL                              -->
+    <!-- ===================================================================== -->
+    <div id="option-selector-modal" class="hidden fixed inset-0 z-40 bg-forest-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-cream-50 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-cream-300 flex flex-col max-h-[90vh]">
+            <div class="px-6 py-4 bg-forest-950 text-cream-50 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="opt-modal-visual" class="w-11 h-11 rounded-2xl bg-cream-100 flex items-center justify-center shrink-0 overflow-hidden p-1"></div>
+                    <div class="min-w-0">
+                        <h3 id="opt-modal-title" class="font-bold text-base leading-tight truncate">Spanish Latte</h3>
+                        <p id="opt-modal-base-price" class="text-xs font-mono text-espresso-gold">Base: ₱150.00</p>
+                    </div>
+                </div>
+                <button type="button" data-close-modal="option-selector-modal" class="p-1.5 rounded-xl text-cream-200 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="opt-modal-groups" class="p-6 space-y-5 overflow-y-auto"></div>
+
+            <div class="p-4 bg-cream-100 border-t border-cream-300 flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center bg-white border border-cream-300 rounded-xl overflow-hidden">
+                    <button type="button" id="opt-qty-minus-btn" class="w-9 h-10 flex items-center justify-center text-forest-900 hover:bg-cream-100">
+                        <i data-lucide="minus" class="w-4 h-4"></i>
+                    </button>
+                    <span id="opt-modal-qty" class="w-9 text-center font-mono font-extrabold text-sm text-forest-950">1</span>
+                    <button type="button" id="opt-qty-plus-btn" class="w-9 h-10 flex items-center justify-center text-forest-900 hover:bg-cream-100">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <button type="button" id="confirm-configured-item-btn" class="flex-1 py-3 px-4 rounded-xl bg-forest-900 hover:bg-forest-800 text-espresso-gold font-extrabold text-sm shadow-md flex items-center justify-center gap-2 transition-colors">
+                    <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                    <span>Add • <span id="opt-modal-final-price" class="font-mono">₱0.00</span></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 5: CUSTOM CONFIRM / PROMPT DIALOG MODAL                         -->
+    <!-- ===================================================================== -->
+    <div id="custom-dialog-modal" class="hidden fixed inset-0 z-50 bg-forest-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-cream-50 rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4 border border-cream-300">
+            <h3 id="dialog-title" class="text-lg font-bold text-forest-950">Confirm Action</h3>
+            <p id="dialog-message" class="text-sm text-forest-800">Are you sure?</p>
+            <div id="dialog-input-wrapper" class="hidden">
+                <input type="text" id="dialog-input" class="w-full px-3.5 py-2.5 bg-white border border-cream-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-forest-800">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" id="dialog-cancel-btn" class="px-4 py-2 rounded-xl border border-cream-300 bg-white text-forest-900 text-sm font-semibold hover:bg-cream-100">Cancel</button>
+                <button type="button" id="dialog-confirm-btn" class="px-4 py-2 rounded-xl bg-forest-900 text-espresso-gold text-sm font-bold hover:bg-forest-800">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 6: INCOMING WI-FI CUSTOMER ORDERS QUEUE MODAL                   -->
+    <!-- ===================================================================== -->
+    <div id="wifi-orders-modal" class="hidden fixed inset-0 z-40 bg-forest-950/75 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-cream-50 rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-cream-300 flex flex-col max-h-[90vh]">
+            <div class="px-6 py-4 bg-forest-950 text-cream-50 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-espresso-gold/20 border border-espresso-gold/40 flex items-center justify-center text-espresso-gold">
+                        <i data-lucide="wifi" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="font-bold text-lg">Incoming Wi-Fi Orders</h3>
+                            <span id="modal-wifi-mode-pill" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-forest-800 text-espresso-light border border-forest-700">Wi-Fi Cloud Connected</span>
+                        </div>
+                        <p class="text-xs text-cream-200/80">Live customer self-orders from table tablets & phones.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="wifi-modal-test-chime-btn" class="px-3 py-1.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-espresso-gold border border-forest-700 text-xs font-bold flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+                        <span>Test Chime</span>
+                    </button>
+                    <button type="button" data-close-modal="wifi-orders-modal" class="p-1.5 rounded-xl text-cream-200 hover:text-white hover:bg-forest-800">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="wifi-orders-list" class="p-5 overflow-y-auto space-y-3 flex-1"></div>
+
+            <div class="px-6 py-3.5 bg-cream-100 border-t border-cream-300 flex items-center justify-between gap-3 shrink-0">
+                <span id="wifi-orders-footer-status" class="text-xs font-semibold text-forest-800">Listening for new Wi-Fi orders...</span>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="wifi-clear-handled-btn" class="px-3 py-2 rounded-xl border border-cream-300 bg-white hover:bg-cream-200 text-forest-900 text-xs font-bold transition-colors">
+                        Clear Handled
+                    </button>
+                    <button type="button" data-close-modal="wifi-orders-modal" class="px-4 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-espresso-gold text-xs font-extrabold transition-colors">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 7: WI-FI SYNC SETUP & CUSTOMER QR AUTO-CONNECT MODAL            -->
+    <!-- ===================================================================== -->
+    <div id="wifi-setup-modal" class="hidden fixed inset-0 z-50 bg-forest-950/75 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-cream-50 rounded-3xl shadow-2xl max-w-xl w-full overflow-hidden border border-cream-300 flex flex-col max-h-[92vh]">
+            <div class="px-6 py-4 bg-forest-950 text-cream-50 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-bold text-lg">Wi-Fi Order Receiver & Menu Sync</h3>
+                    <p class="text-xs text-espresso-light">Connect customer phones/tablets (<code class="font-mono">yourdailybean_self_order_kiosk_mobile_menu.html</code>) to this POS terminal.</p>
+                </div>
+                <button type="button" data-close-modal="wifi-setup-modal" class="p-1.5 rounded-xl text-cream-200 hover:text-white hover:bg-forest-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 overflow-y-auto text-sm">
+                <div class="p-3.5 rounded-2xl bg-cream-100 border border-cream-300 text-xs text-forest-900 space-y-1">
+                    <div class="font-extrabold text-forest-950">Dual-Mode Wi-Fi Sync</div>
+                    <p class="text-forest-800 leading-relaxed">
+                        • <strong>Same Device / Browser:</strong> Automatically syncs via <code class="font-mono bg-white px-1 rounded">BroadcastChannel</code> & <code class="font-mono bg-white px-1 rounded">localStorage</code>.<br>
+                        • <strong>Across Wi-Fi Phones & Tablets:</strong> Pre-connected to your Supabase project below. Copy the <strong>Auto-Connect Customer Link</strong> for table QR codes.
+                    </p>
+                </div>
+
+                <form id="pos-wifi-config-form" class="space-y-3">
+                    <div>
+                        <label for="pos-sb-url-input" class="text-xs font-bold text-forest-900 block mb-1">Supabase Project URL</label>
+                        <input type="url" id="pos-sb-url-input" placeholder="https://qmshphkiqdhxfgfvgamh.supabase.co"
+                            class="w-full px-3.5 py-2.5 bg-white border border-cream-300 rounded-xl font-mono text-xs text-forest-950 focus:outline-none focus:ring-2 focus:ring-forest-800">
+                    </div>
+
+                    <div>
+                        <label for="pos-sb-key-input" class="text-xs font-bold text-forest-900 block mb-1">Supabase Anon Public Key</label>
+                        <input type="text" id="pos-sb-key-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                            class="w-full px-3.5 py-2.5 bg-white border border-cream-300 rounded-xl font-mono text-xs text-forest-950 focus:outline-none focus:ring-2 focus:ring-forest-800">
+                    </div>
+
+                    <div>
+                        <label for="pos-qr-table-input" class="text-xs font-bold text-forest-900 block mb-1">Table Name for Customer Link (Optional)</label>
+                        <input type="text" id="pos-qr-table-input" placeholder="e.g., Table 1"
+                            class="w-full px-3.5 py-2 bg-white border border-cream-300 rounded-xl text-xs text-forest-950 focus:outline-none focus:ring-2 focus:ring-forest-800">
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-espresso-gold font-extrabold text-xs transition-colors">
+                            Save & Sync Menu Now
+                        </button>
+                        <button type="button" id="pos-copy-customer-link-btn" class="px-4 py-2.5 rounded-xl bg-espresso-gold hover:bg-espresso-dark text-forest-950 font-extrabold text-xs transition-colors">
+                            Copy Auto-Connect Customer Link
+                        </button>
+                        <button type="button" id="pos-disconnect-wifi-btn" class="px-3 py-2.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 font-bold text-xs transition-colors">
+                            Disconnect
+                        </button>
+                    </div>
+                </form>
+
+                <div class="space-y-2 border-t border-cream-300 pt-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-forest-900">Supabase SQL Setup (Run Once)</span>
+                        <button type="button" id="pos-copy-sql-btn" class="px-2.5 py-1 rounded-lg bg-forest-900 text-espresso-light hover:bg-forest-800 text-[11px] font-bold transition-colors">
+                            Copy SQL
+                        </button>
+                    </div>
+                    <pre id="pos-supabase-sql" class="p-3 rounded-xl bg-forest-950 text-cream-100 font-mono text-[11px] overflow-x-auto leading-relaxed select-all">-- Run in Supabase SQL Editor for YourDailyBean Wi-Fi Sync
+create table if not exists public.ydb_orders (
+  order_no text primary key,
+  customer text not null,
+  order_type text not null,
+  payment_method text not null,
+  notes text default '',
+  items jsonb not null,
+  total numeric(10,2) not null,
+  status text not null default 'pending',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.ydb_catalog (
+  id text primary key,
+  payload jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.ydb_orders enable row level security;
+alter table public.ydb_catalog enable row level security;
+
+drop policy if exists "Public anon access ydb_orders" on public.ydb_orders;
+create policy "Public anon access ydb_orders" on public.ydb_orders
+  for all using (true) with check (true);
+
+drop policy if exists "Public anon access ydb_catalog" on public.ydb_catalog;
+create policy "Public anon access ydb_catalog" on public.ydb_catalog
+  for all using (true) with check (true);</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =====================================================================
+            // 1. CONSTANTS, STORAGE KEYS & DEFAULT MENU DATA (NO STOCK TRACKING)
+            // =====================================================================
+            const APP_PASSWORD = 'AnaTi@n15';
+            const SESSION_UNLOCK_KEY = 'ydb_unlocked';
+
+            const DEFAULT_SUPABASE_URL = 'https://qmshphkiqdhxfgfvgamh.supabase.co';
+            const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFtc2hwaGtpcWRoeGZnZnZnYW1oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3MDc1NDUsImV4cCI6MjExMzI4MzU0NX0._sLjsqTu45BGN1Dfaf-GekBtjo1SkKgnv6tK0e1ZiAU';
+
+            const STORAGE_KEYS = {
+                PRODUCTS: 'ydb_products_v1',
+                PRODUCTS_V2: 'ydb_products_v2',
+                CATALOG_SYNC: 'ydb_catalog_sync',
+                TRANSACTIONS: 'ydb_transactions_v1',
+                INCOMING_ORDERS: 'ydb_incoming_orders_v1',
+                INCOMING_ORDERS_ALT: 'ydb_incoming_orders',
+                WIFI_CONFIG: 'ydb_wifi_config_v1',
+                WIFI_CONFIG_ALT: 'ydb_wifi_config'
+            };
+
+            const CHANNEL_PRIMARY = 'ydb_wifi_bridge';
+            const CHANNEL_ALT = 'ydb_wifi_channel';
+            let bridgeChannelA = null;
+            let bridgeChannelB = null;
+            try {
+                if ('BroadcastChannel' in window) {
+                    bridgeChannelA = new BroadcastChannel(CHANNEL_PRIMARY);
+                    bridgeChannelB = new BroadcastChannel(CHANNEL_ALT);
+                }
+            } catch (e) {}
+
+            const BASE_CATEGORIES = ['Coffee', 'Beverages'];
+
+            const VISUAL_ICONS = [
+                { key: 'americano', label: 'Americano' },
+                { key: 'latte', label: 'Cafe Latte' },
+                { key: 'vanilla', label: 'Vanilla' },
+                { key: 'spanish', label: 'Spanish' },
+                { key: 'caramel', label: 'Caramel' },
+                { key: 'mocha', label: 'Mocha' },
+                { key: 'matcha', label: 'Matcha' },
+                { key: 'hotcup', label: 'Hot Cup' },
+                { key: 'water1l', label: 'Water 1L' },
+                { key: 'water500', label: 'Water 500ml' },
+                { key: 'pocari', label: 'Pocari' },
+                { key: 'pastry', label: 'Pastry' }
+            ];
+
+            const COFFEE_ADDONS_GROUP = {
+                id: 'grp_addons',
+                name: 'Add-ons',
+                type: 'multiple',
+                choices: [
+                    { id: 'opt_oat', label: 'Oat Milk', priceDelta: 30 },
+                    { id: 'opt_shot', label: 'Extra Shot (36 g)', priceDelta: 30 },
+                    { id: 'opt_caramel', label: 'Extra Caramel (25 g)', priceDelta: 20 },
+                    { id: 'opt_choco', label: 'Extra Chocolate (25 g)', priceDelta: 20 }
+                ]
+            };
+
+            const DEFAULT_PRODUCTS = [
+                {
+                    id: 'ydb-coffee-1',
+                    sku: 'YDB-COF-01',
+                    name: 'Americano',
+                    category: 'Coffee',
+                    cost: 35,
+                    price: 120,
+                    visual: 'americano',
+                    customImage: '',
+                    description: 'Bold espresso with a smooth, refreshing finish.',
+                    optionGroups: [structuredClone(COFFEE_ADDONS_GROUP)]
+                },
+                {
+                    id: 'ydb-coffee-2',
+                    sku: 'YDB-COF-02',
+                    name: 'Cafe Latte',
+                    category: 'Coffee',
+                    cost: 42,
+                    price: 140,
+                    visual: 'latte',
+                    customImage: '',
+                    description: 'A classic blend of bold espresso and silky milk.',
+                    optionGroups: [structuredClone(COFFEE_ADDONS_GROUP)]
+                },
+                {
+                    id: 'ydb-coffee-3',
+                    sku: 'YDB-COF-03',
+                    name: 'Vanilla Latte',
+                    category: 'Coffee',
+                    cost: 48,
+                    price: 160,
+                    visual: 'vanilla',
+                    customImage: '',
+                    description: 'Smooth espresso with creamy milk and sweet vanilla.',
+                    optionGroups: [structuredClone(COFFEE_ADDONS_GROUP)]
+                },
+                {
+                    id: 'ydb-coffee-4',
+                    sku: 'YDB-COF-04',
+                    name: 'Spanish Latte',
+                    category: 'Coffee',
+                    cost: 46,
+                    price: 150,
+                    visual: 'spanish',
+                    customImage: '',
+                    description: 'Rich espresso blended with creamy milk and sweet condensed milk.',
+                    optionGroups: [structuredClone(COFFEE_ADDONS_GROUP)]
+                },
+                {
+                    id: 'ydb-coffee-5',
+                    sku: 'YDB-COF-05',
+                    name: 'Caramel Latte',
+                    category: 'Coffee',
+                    cost: 48,
+                    price: 160,
+                    visual: 'caramel',
+                    customImage: '',
+                    description: 'Bold espresso blended with creamy milk and sweet caramel.',
+                    optionGroups: [structuredClone(COFFEE_ADDONS_GROUP)]
+                },
+                {
+                    id: 'ydb-coffee-6',
+                    sku: 'YDB-COF-06',
+                    name: 'Mocha Latte',
+                    category: 'Coffee',
+                    cost: 48,
+                    price: 160,
+                    visual: 'mocha',
+                    customImage: '',
+                    description: 'Rich espresso mixed with creamy milk and chocolate.',
+                    optionGroups: [structuredClone(COFFEE_ADDONS_GROUP)]
+                },
+                {
+                    id: 'ydb-bev-1',
+                    sku: 'YDB-BEV-01',
+                    name: "Nature's Spring Water 1L",
+                    category: 'Beverages',
+                    cost: 18,
+                    price: 35,
+                    visual: 'water1l',
+                    customImage: '',
+                    description: 'Purified drinking water, 1 liter bottle.',
+                    optionGroups: []
+                },
+                {
+                    id: 'ydb-bev-2',
+                    sku: 'YDB-BEV-02',
+                    name: "Nature's Spring Water 500 ml",
+                    category: 'Beverages',
+                    cost: 12,
+                    price: 25,
+                    visual: 'water500',
+                    customImage: '',
+                    description: 'Purified drinking water, 500 ml bottle.',
+                    optionGroups: []
+                },
+                {
+                    id: 'ydb-bev-3',
+                    sku: 'YDB-BEV-03',
+                    name: 'Pocari Sweat 500 ml',
+                    category: 'Beverages',
+                    cost: 45,
+                    price: 75,
+                    visual: 'pocari',
+                    customImage: '',
+                    description: 'Ion supply hydration drink, 500 ml bottle.',
+                    optionGroups: []
+                }
+            ];
+
+            // =====================================================================
+            // 2. APPLICATION STATE
+            // =====================================================================
+            const state = {
+                products: [],
+                cart: [],
+                transactions: [],
+                incomingOrders: [],
+                activeTab: 'register',
+                activeCategory: 'All',
+                orderType: 'Dine-In',
+                discountType: 'none',
+                paymentMethod: 'Cash',
+                configuringProductId: null,
+                configuringQty: 1,
+                draftOptionGroups: [],
+                draftCustomImage: '',
+                soundEnabled: true,
+                knownOrderNos: new Set(),
+                wifiConfig: {
+                    sbUrl: DEFAULT_SUPABASE_URL,
+                    sbKey: DEFAULT_SUPABASE_ANON_KEY
+                },
+                wifiPollTimer: null
+            };
+
+            // =====================================================================
+            // 3. UTILITIES: ESCAPING, FORMATTING, TOASTS & AUDIO CHIME
+            // =====================================================================
+            function escapeHTML(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function formatPHP(amount) {
+                return '₱' + Number(amount || 0).toLocaleString('en-PH', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            }
+
+            function showToast(message, type = 'success') {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+
+                const styles = {
+                    success: 'bg-forest-950 text-cream-50 border-espresso-gold',
+                    warning: 'bg-amber-950 text-amber-100 border-amber-400',
+                    error: 'bg-rose-950 text-rose-100 border-rose-500'
+                };
+
+                const toast = document.createElement('div');
+                toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs sm:text-sm font-semibold transition-all duration-300 ${styles[type] || styles.success}`;
+                toast.textContent = message;
+                container.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', 'translate-x-4');
+                    setTimeout(() => toast.remove(), 300);
+                }, 2800);
+            }
+
+            function closeModalById(id) {
+                document.getElementById(id)?.classList.add('hidden');
+            }
+
+            let audioCtx = null;
+            function unlockAudioContext() {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    if (!audioCtx) audioCtx = new AudioCtx();
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                } catch (e) {}
+            }
+
+            function playIncomingOrderChime(force = false) {
+                if (!state.soundEnabled && !force) return;
+                try {
+                    unlockAudioContext();
+                    if (!audioCtx) return;
+                    const now = audioCtx.currentTime;
+                    const notes = [880, 1174.66, 1318.51];
+                    notes.forEach((freq, idx) => {
+                        const start = now + idx * 0.13;
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, start);
+                        gain.gain.setValueAtTime(0.0001, start);
+                        gain.gain.exponentialRampToValueAtTime(0.24, start + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.55);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(start);
+                        osc.stop(start + 0.58);
+                    });
+                } catch (e) {}
+            }
+
+            // =====================================================================
+            // 4. SECURITY LOCK SCREEN
+            // =====================================================================
+            function initLockScreen() {
+                const lockOverlay = document.getElementById('app-lock-screen');
+                const lockCard = document.getElementById('lock-card');
+                const unlockForm = document.getElementById('unlock-form');
+                const pwdInput = document.getElementById('lock-password-input');
+                const errMsg = document.getElementById('lock-error-msg');
+                const toggleBtn = document.getElementById('toggle-lock-password-btn');
+
+                if (sessionStorage.getItem(SESSION_UNLOCK_KEY) === '1') {
+                    lockOverlay?.classList.add('hidden');
+                }
+
+                toggleBtn?.addEventListener('click', () => {
+                    if (!pwdInput) return;
+                    const isHidden = pwdInput.type === 'password';
+                    pwdInput.type = isHidden ? 'text' : 'password';
+                    const icon = document.getElementById('lock-eye-icon');
+                    if (icon) {
+                        icon.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
+                        if (window.lucide) lucide.createIcons();
+                    }
+                });
+
+                unlockForm?.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    if (!pwdInput) return;
+                    if (pwdInput.value === APP_PASSWORD) {
+                        sessionStorage.setItem(SESSION_UNLOCK_KEY, '1');
+                        lockOverlay?.classList.add('hidden');
+                        errMsg?.classList.add('hidden');
+                        pwdInput.value = '';
+                        unlockAudioContext();
+                        showToast('YourDailyBean POS unlocked.');
+                    } else {
+                        errMsg?.classList.remove('hidden');
+                        lockCard?.classList.remove('animate-shake');
+                        void lockCard?.offsetWidth;
+                        lockCard?.classList.add('animate-shake');
+                        pwdInput.select();
+                    }
+                });
+            }
+
+            function lockTerminal() {
+                sessionStorage.removeItem(SESSION_UNLOCK_KEY);
+                const lockOverlay = document.getElementById('app-lock-screen');
+                const pwdInput = document.getElementById('lock-password-input');
+                document.getElementById('lock-error-msg')?.classList.add('hidden');
+                if (pwdInput) {
+                    pwdInput.value = '';
+                    pwdInput.type = 'password';
+                }
+                lockOverlay?.classList.remove('hidden');
+                setTimeout(() => pwdInput?.focus(), 50);
+            }
+
+            // =====================================================================
+            // 5. DRINK ILLUSTRATIONS & IMAGE RENDERER
+            // =====================================================================
+            function getDrinkSVG(visual = 'latte', sizeClass = 'w-11 h-11') {
+                switch (visual) {
+                    case 'americano':
+                        return `<svg viewBox="0 0 64 64" class="${sizeClass}" fill="none">
+                            <path d="M18 16h28l-3.2 38a3 3 0 0 1-3 2.7H24.2a3 3 0 0 1-3-2.7L18 16Z" fill="#3B2314" stroke="#1E1109" stroke-width="2"/>
+                            <path d="M19.2 24h25.6l-2.6 30a2.5 2.5 0 0 1-2.5 2.2H24.3a2.5 2.5 0 0 1-2.5-2.2L19.2 24Z" fill="#231209"/>
+                            <rect x="22" y="21" width="7" height="7" rx="1.5" transform="rotate(-12 22 21)" fill="#D6C7B2" fill-opacity="0.45"/>
+                            <rect x="33" y="20" width="7" height="7" rx="1.5" transform="rotate(14 33 20)" fill="#D6C7B2" fill-opacity="0.45"/>
+                            <path d="M15 16h34" stroke="#0b1812" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M36 7l-3 9" stroke="#c89b54" stroke-width="2.5" stroke-linecap="round"/>
+                        </svg>`;
+                    case 'latte':
+                        return `<svg viewBox="0 0 64 64" class="${sizeClass}" fill="none">
+                            <path d="M18 16h28l-3.2 38a3 3 0 0 1-3 2.7H24.2a3 3 0 0 1-3-2.7L18 16Z" fill="#C48F5A" stroke="#1E1109" stroke-width="2"/>
+                            <path d="M20 35c5-3 9 3 13 0s7-2 10.5 0l-1.5 19a2.5 2.5 0 0 1-2.5 2.2H24.5a2.5 2.5 0 0 1-2.5-2.2L20 35Z" fill="#EAD7BE"/>
+                            <rect x="23" y="20" width="6.5" height="6.5" rx="1.5" transform="rotate(-10 23 20)" fill="#FFF8EE" fill-opacity="0.55"/>
+                            <rect x="33" y="21" width="6.5" height="6.5" rx="1.5" transform="rotate(15 33 21)" fill="#FFF8EE" fill-opacity="0.55"/>
+                            <path d="M15 16h34" stroke="#0b1812" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M36 7l-3 9" stroke="#c89b54" stroke-width="2.5" stroke-linecap="round"/>
+                        </svg>`;
+                    case 'vanilla':
+                        return `<svg viewBox="0 0 64 64" class="${sizeClass}" fill="none">
+                            <path d="M18 16h28l-3.2 38a3 3 0 0 1-3 2.7H24.2a3 3 0 0 1-3-2.7L18 16Z" fill="#D5A66E" stroke="#1E1109" stroke-width="2"/>
+                            <path d="M20.3 38h23.4l-1.4 16a2.5 2.5 0 0 1-2.5 2.2H24.2a2.5 2.5 0 0 1-2.5-2.2L20.3 38Z" fill="#F5E6CC"/>
+                            <circle cx="32" cy="46" r="3.5" fill="#FFFDF8"/>
+                            <rect x="23" y="20" width="6.5" height="6.5" rx="1.5" transform="rotate(-8 23 20)" fill="#FFF8EE" fill-opacity="0.6"/>
+                            <path d="M15 16h34" stroke="#0b1812" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M36 7l-3 9" stroke="#c89b54" stroke-width="2.5" stroke-linecap="round"/>
+                        </svg>`;
+                    case 'spanish':
+                        return `<svg viewBox="0 0 64 64" class="${sizeClass}" fill="none">
+                            <path d="M18 16h28l-3.2 38a3 3 0 0 1-3 2.7H24.2a3 3 0 0 1-3-2.7L18 16Z" fill="#F3E5CE" stroke="#1E1109" stroke-width="2"/>
+                            <path d="M18.6 17h26.8l-1.3 15c-4 3-8-2-12 1s-8-2-12.2 0L18.6 17Z" fill="#7D4925"/>
+                            <path d="M21.2 47h21.6l-.6 7a2.5 2.5 0 0 1-2.5 2.2H24.3a2.5 2.5 0 0 1-2.5-2.2l-.6-7Z" fill="#FFF7E6"/>
+                            <rect x="24" y="20" width="6.5" height="6.5" rx="1.5" transform="rotate(-14 24 20)" fill="#FFF8EE" fill-opacity="0.5"/>
+                            <path d="M15 16h34" stroke="#0b1812" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M36 7l-3 9" stroke="#c89b54" stroke-width="2.5" stroke-linecap="round"/>
+                        </svg>`;
+                    case 'caramel':
+                        return `<svg viewBox="0 0 64 64" class="${sizeClass}" fill="none">
+                            <path d="M18 16h28l-3.2 38a3 3 0 0 1-3 2.7H24.2a3 3 0 0 1-3-2.7L18 16Z" fill="#CD965B" stroke="#1E1109" stroke-width="2"/>
+                            <path d="M20 22l4 14 4-10 4 16 4-13 4 12 3-15" stroke="#9E5314" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                            <rect x="23" y="20" width="6" height="6" rx="1.5" fill="#FFF8EE" fill-opacity="0.55"/>
+                            <path d="M15 16h34" stroke="#0b1812" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M36 7l-3 9" stroke="#c89b54" stroke-width="2.5" stroke-linecap="round"/>
+                        </svg>`;
+                    case 'mocha':
+                        return `<svg viewBox="0 0 64 64" class="${sizeClass}" fill="none">
+                            <path d="M18 16h28l-3.2 38a3 3 0 0 1-3 2.7H24.2a3 3 0 0 1-3-2.7L18 16Z" fill="#9A6340" stroke="#1E1109" stroke-width="2"/>
+                            <path d="M20 21l4.5 16 3.5-11 4 18 4-15 4 14 3-17" stroke="#3A1B0C" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <rect x="24" y="20" width="6" height="6" rx="1.5" fill="#EAD7BE" fill-opacity="0.45"/>
+                            <path d="M15 16h34" stroke="#0b1812" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M36 7l-3 9" stroke="#c89b54" stroke-width="2.5" stroke-linecap="round"/>
+                        </svg>`;
+                    case 'matcha':
+                        return `<svg viewBox="0 0 64 64" class="${sizeClass}" fill="none">
+                            <path d="M18 16h28l-3.2 38a3 3 0 0 1-3 2.7H24.2a3 3 0 0 1-3-2.7L18 16Z" fill="#F3EFE6" stroke="#1E1109" stroke-width="2"/>
+                            <path d="M18.6 17h26.8l-1.5 17c-4 2-8-2-12 1s-8-2-11.8 0L18.6 17Z" fill="#4D8B55"/>
+                            <rect x="24" y="20" width="6" height="6" rx="1.5" fill="#DCFCE7" fill-opacity="0.6"/>
+                            <path d="M15 16h34" stroke="#0b1812" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M36 7l-3 9" stroke="#c89b54" stroke-width="2.5" stroke-linecap="round"/>
+                        </svg>`;
+                    case 'hotcup':
+                        return `<svg viewBox="0 0 64 64" class="${sizeClass}" fill="none">
+                            <path d="M15 24h28v15a14 14 0 0 1-28 0V24Z" fill="#7D4925" stroke="#1E1109" stroke-width="2"/>
+                            <path d="M43 27h4a5 5 0 0 1 0 10h-4" stroke="#1E1109" stroke-width="2.5" stroke-linecap="round"/>
+                            <path d="M12 53h34" stroke="#0b1812" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M23 13c0 3 2 3 2 6M31 11c0 3 2 3 2 6" stroke="#c89b54" stroke-width="2" stroke-linecap="round"/>
+                        </svg>`;
+                    case 'water1l':
+                        return `<svg viewBox="0 0 64 64" class="${sizeClass}" fill="none">
+                            <rect x="26" y="6" width="12" height="5" rx="1.5" fill="#0284C7"/>
+                            <path d="M23 11h18l4 8v34a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4V19l4-8Z" fill="#E0F2FE" stroke="#0369A1" stroke-width="2"/>
+                            <rect x="19" y="27" width="26" height="15" fill="#0284C7"/>
+                            <path d="M23 32h18M25 37h14" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M22 21h20M22 47h20" stroke="#7DD3FC" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>`;
+                    case 'water500':
+                        return `<svg viewBox="0 0 64 64" class="${sizeClass}" fill="none">
+                            <rect x="28" y="9" width="8" height="4.5" rx="1.2" fill="#0EA5E9"/>
+                            <path d="M26 13.5h12l2.5 6.5v32a3.5 3.5 0 0 1-3.5 3.5H27a3.5 3.5 0 0 1-3.5-3.5V20l2.5-6.5Z" fill="#E0F2FE" stroke="#0369A1" stroke-width="2"/>
+                            <rect x="23.5" y="29" width="17" height="13" fill="#0284C7"/>
+                            <path d="M26 34h12M28 38h8" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>`;
+                    case 'pocari':
+                        return `<svg viewBox="0 0 64 64" class="${sizeClass}" fill="none">
+                            <rect x="27" y="7" width="10" height="5" rx="1.5" fill="#1D4ED8"/>
+                            <path d="M25 12h14l3 7v34a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4V19l3-7Z" fill="#F8FAFC" stroke="#1E40AF" stroke-width="2"/>
+                            <rect x="22" y="29" width="20" height="16" fill="#2563EB"/>
+                            <path d="M24 35h16" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+                            <path d="M26 40h12" stroke="#93C5FD" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>`;
+                    case 'pastry':
+                        return `<svg viewBox="0 0 64 64" class="${sizeClass}" fill="none">
+                            <path d="M14 40c0-10 8-18 18-18s18 8 18 18c0 4-3 7-7 7H21c-4 0-7-3-7-7Z" fill="#D99B52" stroke="#5C3411" stroke-width="2"/>
+                            <path d="M24 24c2 6 2 14 0 21M32 22c1 7 1 16 0 24M40 24c-2 6-2 14 0 21" stroke="#8F5319" stroke-width="2" stroke-linecap="round"/>
+                        </svg>`;
+                    default:
+                        return getDrinkSVG('latte', sizeClass);
+                }
+            }
+
+            function renderItemVisual(item, sizeClass = 'w-11 h-11') {
+                if (item && typeof item.customImage === 'string' && item.customImage.startsWith('data:image/')) {
+                    return `<img src="${escapeHTML(item.customImage)}" alt="${escapeHTML(item.name)}" class="w-full h-full object-cover">`;
+                }
+                return getDrinkSVG(item?.visual || 'latte', sizeClass);
+            }
+
+            function compressImageFile(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onerror = reject;
+                    reader.onload = () => {
+                        const img = new Image();
+                        img.onerror = reject;
+                        img.onload = () => {
+                            const maxDim = 240;
+                            let w = img.width;
+                            let h = img.height;
+                            if (w > maxDim || h > maxDim) {
+                                if (w > h) {
+                                    h = Math.round((h * maxDim) / w);
+                                    w = maxDim;
+                                } else {
+                                    w = Math.round((w * maxDim) / h);
+                                    h = maxDim;
+                                }
+                            }
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w;
+                            canvas.height = h;
+                            const ctx = canvas.getContext('2d');
+                            ctx.drawImage(img, 0, 0, w, h);
+                            resolve(canvas.toDataURL('image/jpeg', 0.82));
+                        };
+                        img.src = reader.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            // =====================================================================
+            // 6. PERSISTENCE & SUPABASE WI-FI SYNC
+            // =====================================================================
+            function normalizeProduct(raw, idx = 0) {
+                const groups = Array.isArray(raw.optionGroups)
+                    ? raw.optionGroups
+                        .filter(g => g && Array.isArray(g.choices) && g.choices.length > 0)
+                        .map((g, gIdx) => ({
+                            id: String(g.id || `grp_${idx}_${gIdx}`),
+                            name: String(g.name || 'Add-ons'),
+                            type: g.type === 'single' ? 'single' : 'multiple',
+                            choices: g.choices.map((c, cIdx) => ({
+                                id: String(c.id || `opt_${idx}_${gIdx}_${cIdx}`),
+                                label: String(c.label || 'Option'),
+                                priceDelta: Number(c.priceDelta || 0)
+                            }))
+                        }))
+                    : [];
+
+                return {
+                    id: String(raw.id || `ydb_item_${idx}`),
+                    sku: String(raw.sku || `YDB-${idx + 1}`),
+                    name: String(raw.name || 'Drink'),
+                    category: String(raw.category || 'Coffee'),
+                    cost: Math.max(0, Number(raw.cost) || 0),
+                    price: Math.max(0, Number(raw.price) || 0),
+                    visual: String(raw.visual || 'latte'),
+                    customImage: typeof raw.customImage === 'string' && raw.customImage.startsWith('data:image/') ? raw.customImage : '',
+                    description: String(raw.description || ''),
+                    optionGroups: groups
+                };
+            }
+
+            function loadState() {
+                try {
+                    const rawProds = localStorage.getItem(STORAGE_KEYS.PRODUCTS) || localStorage.getItem(STORAGE_KEYS.PRODUCTS_V2);
+                    if (rawProds) {
+                        const parsed = JSON.parse(rawProds);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            state.products = parsed.map((p, i) => normalizeProduct(p, i));
+                        }
+                    }
+                } catch (e) {}
+
+                if (state.products.length === 0) {
+                    state.products = structuredClone(DEFAULT_PRODUCTS);
+                    saveProducts(false);
+                }
+
+                try {
+                    const rawTx = localStorage.getItem(STORAGE_KEYS.TRANSACTIONS);
+                    if (rawTx) {
+                        const parsedTx = JSON.parse(rawTx);
+                        if (Array.isArray(parsedTx)) state.transactions = parsedTx;
+                    }
+                } catch (e) {}
+
+                try {
+                    const rawOrders = localStorage.getItem(STORAGE_KEYS.INCOMING_ORDERS) || localStorage.getItem(STORAGE_KEYS.INCOMING_ORDERS_ALT);
+                    if (rawOrders) {
+                        const parsedOrders = JSON.parse(rawOrders);
+                        if (Array.isArray(parsedOrders)) {
+                            state.incomingOrders = parsedOrders;
+                            parsedOrders.forEach(o => state.knownOrderNos.add(o.orderNo));
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            function saveProducts(syncCloud = true) {
+                const serialized = JSON.stringify(state.products);
+                try {
+                    localStorage.setItem(STORAGE_KEYS.PRODUCTS, serialized);
+                    localStorage.setItem(STORAGE_KEYS.PRODUCTS_V2, serialized);
+                    localStorage.setItem(STORAGE_KEYS.CATALOG_SYNC, serialized);
+                } catch (e) {
+                    showToast('Storage quota warning: try smaller product images.', 'warning');
+                }
+
+                try {
+                    const msg = { type: 'CATALOG_UPDATED', products: state.products };
+                    bridgeChannelA?.postMessage(msg);
+                    bridgeChannelB?.postMessage(msg);
+                } catch (e) {}
+
+                if (syncCloud) {
+                    pushCatalogToSupabase();
+                }
+            }
+
+            function saveTransactions() {
+                try {
+                    localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(state.transactions));
+                } catch (e) {}
+            }
+
+            function saveIncomingOrders() {
+                const serialized = JSON.stringify(state.incomingOrders);
+                try {
+                    localStorage.setItem(STORAGE_KEYS.INCOMING_ORDERS, serialized);
+                    localStorage.setItem(STORAGE_KEYS.INCOMING_ORDERS_ALT, serialized);
+                } catch (e) {}
+            }
+
+            function loadPosWifiConfig() {
+                let loaded = false;
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEYS.WIFI_CONFIG) || localStorage.getItem(STORAGE_KEYS.WIFI_CONFIG_ALT);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && parsed.sbUrl && parsed.sbKey) {
+                            state.wifiConfig.sbUrl = String(parsed.sbUrl).trim().replace(/\/+$/, '');
+                            state.wifiConfig.sbKey = String(parsed.sbKey).trim();
+                            loaded = true;
+                        }
+                    }
+                } catch (e) {}
+
+                if (!loaded) {
+                    state.wifiConfig.sbUrl = DEFAULT_SUPABASE_URL;
+                    state.wifiConfig.sbKey = DEFAULT_SUPABASE_ANON_KEY;
+                    try {
+                        const serialized = JSON.stringify(state.wifiConfig);
+                        localStorage.setItem(STORAGE_KEYS.WIFI_CONFIG, serialized);
+                        localStorage.setItem(STORAGE_KEYS.WIFI_CONFIG_ALT, serialized);
+                    } catch (e) {}
+                }
+                updatePosWifiIndicators();
+            }
+
+            function isPosSupabaseReady() {
+                return Boolean(state.wifiConfig.sbUrl && state.wifiConfig.sbKey && state.wifiConfig.sbUrl.startsWith('http'));
+            }
+
+            function updatePosWifiIndicators() {
+                const dot = document.getElementById('pos-wifi-dot');
+                const pill = document.getElementById('modal-wifi-mode-pill');
+                if (isPosSupabaseReady()) {
+                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                    if (pill) pill.textContent = 'Wi-Fi Cloud Connected';
+                } else {
+                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-espresso-gold animate-pulse';
+                    if (pill) pill.textContent = 'Local Wi-Fi Bridge';
+                }
+            }
+
+            async function pushCatalogToSupabase() {
+                if (!isPosSupabaseReady()) return;
+                try {
+                    const rows = state.products.map(p => ({
+                        id: p.id,
+                        payload: p,
+                        updated_at: new Date().toISOString()
+                    }));
+                    await fetch(`${state.wifiConfig.sbUrl}/rest/v1/ydb_catalog`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            apikey: state.wifiConfig.sbKey,
+                            Authorization: `Bearer ${state.wifiConfig.sbKey}`,
+                            Prefer: 'resolution=merge-duplicates,return=minimal'
+                        },
+                        body: JSON.stringify(rows)
+                    });
+                } catch (e) {}
+            }
+
+            async function fetchIncomingOrdersFromSupabase() {
+                if (!isPosSupabaseReady()) return;
+                try {
+                    const res = await fetch(
+                        `${state.wifiConfig.sbUrl}/rest/v1/ydb_orders?select=*&order=created_at.desc&limit=40`,
+                        {
+                            headers: {
+                                apikey: state.wifiConfig.sbKey,
+                                Authorization: `Bearer ${state.wifiConfig.sbKey}`
+                            }
+                        }
+                    );
+                    if (!res.ok) return;
+                    const rows = await res.json();
+                    if (!Array.isArray(rows)) return;
+
+                    let hasNewPending = false;
+                    rows.forEach(r => {
+                        const orderObj = {
+                            orderNo: r.order_no,
+                            customer: r.customer,
+                            orderType: r.order_type || 'Dine-In',
+                            paymentMethod: r.payment_method || 'Cash at Counter',
+                            notes: r.notes || '',
+                            items: Array.isArray(r.items) ? r.items : [],
+                            total: Number(r.total || 0),
+                            status: r.status || 'pending',
+                            createdAt: r.created_at || new Date().toISOString()
+                        };
+
+                        const existingIdx = state.incomingOrders.findIndex(o => o.orderNo === orderObj.orderNo);
+                        if (existingIdx === -1) {
+                            state.incomingOrders.unshift(orderObj);
+                            if (orderObj.status === 'pending' && !state.knownOrderNos.has(orderObj.orderNo)) {
+                                hasNewPending = true;
+                            }
+                            state.knownOrderNos.add(orderObj.orderNo);
+                        } else {
+                            state.incomingOrders[existingIdx].status = orderObj.status;
+                        }
+                    });
+
+                    if (hasNewPending) {
+                        saveIncomingOrders();
+                        playIncomingOrderChime();
+                        showToast('New customer Wi-Fi order received!');
+                    }
+                    renderWifiOrdersBadge();
+                    if (!document.getElementById('wifi-orders-modal')?.classList.contains('hidden')) {
+                        renderWifiOrdersList();
+                    }
+                } catch (e) {}
+            }
+
+            async function updateSupabaseOrderStatus(orderNo, status) {
+                if (!isPosSupabaseReady()) return;
+                try {
+                    await fetch(
+                        `${state.wifiConfig.sbUrl}/rest/v1/ydb_orders?order_no=eq.${encodeURIComponent(orderNo)}`,
+                        {
+                            method: 'PATCH',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                apikey: state.wifiConfig.sbKey,
+                                Authorization: `Bearer ${state.wifiConfig.sbKey}`,
+                                Prefer: 'return=minimal'
+                            },
+                            body: JSON.stringify({ status })
+                        }
+                    );
+                } catch (e) {}
+            }
+
+            // =====================================================================
+            // 7. WI-FI INCOMING ORDERS QUEUE & BARISTA ACCEPTANCE
+            // =====================================================================
+            function startWifiOrdersListener() {
+                const handleMessage = (event) => {
+                    const msg = event.data;
+                    if (!msg || typeof msg !== 'object') return;
+                    if (msg.type === 'NEW_WEB_ORDER' && msg.order && msg.order.orderNo) {
+                        ingestLocalIncomingOrder(msg.order);
+                    }
+                };
+                if (bridgeChannelA) bridgeChannelA.onmessage = handleMessage;
+                if (bridgeChannelB) bridgeChannelB.onmessage = handleMessage;
+
+                window.addEventListener('storage', (e) => {
+                    if ([STORAGE_KEYS.INCOMING_ORDERS, STORAGE_KEYS.INCOMING_ORDERS_ALT].includes(e.key) && e.newValue) {
+                        try {
+                            const list = JSON.parse(e.newValue);
+                            if (Array.isArray(list)) {
+                                list.forEach(o => ingestLocalIncomingOrder(o));
+                            }
+                        } catch (err) {}
+                    }
+                });
+
+                renderWifiOrdersBadge();
+                fetchIncomingOrdersFromSupabase();
+                state.wifiPollTimer = setInterval(fetchIncomingOrdersFromSupabase, 4000);
+            }
+
+            function ingestLocalIncomingOrder(order) {
+                if (!order || !order.orderNo) return;
+                const exists = state.incomingOrders.some(o => o.orderNo === order.orderNo);
+                if (!exists) {
+                    state.incomingOrders.unshift(order);
+                    saveIncomingOrders();
+                    if (order.status === 'pending' && !state.knownOrderNos.has(order.orderNo)) {
+                        state.knownOrderNos.add(order.orderNo);
+                        playIncomingOrderChime();
+                        showToast(`New Wi-Fi Order ${order.orderNo} from ${order.customer}!`);
+                    }
+                    renderWifiOrdersBadge();
+                    if (!document.getElementById('wifi-orders-modal')?.classList.contains('hidden')) {
+                        renderWifiOrdersList();
+                    }
+                }
+            }
+
+            function renderWifiOrdersBadge() {
+                const pendingCount = state.incomingOrders.filter(o => o.status === 'pending').length;
+                const badge = document.getElementById('wifi-orders-badge');
+                if (!badge) return;
+                if (pendingCount > 0) {
+                    badge.textContent = String(pendingCount);
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+
+            function renderWifiOrdersList() {
+                const container = document.getElementById('wifi-orders-list');
+                if (!container) return;
+
+                if (state.incomingOrders.length === 0) {
+                    container.innerHTML = `
+                        <div class="py-12 px-4 text-center rounded-2xl border border-dashed border-cream-300 bg-white space-y-2">
+                            <p class="font-bold text-forest-950">No Wi-Fi orders in queue</p>
+                            <p class="text-xs text-forest-700">Customer orders sent from table phones/tablets will ring here automatically.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = state.incomingOrders.map(order => {
+                    const isPending = order.status === 'pending';
+                    const isAccepted = order.status === 'accepted';
+                    const timeStr = order.createdAt
+                        ? new Date(order.createdAt).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' })
+                        : '';
+
+                    const itemsHtml = (order.items || []).map(i => `
+                        <div class="flex justify-between text-xs py-0.5">
+                            <span>
+                                <strong class="text-forest-950">${i.qty}x ${escapeHTML(i.name)}</strong>
+                                ${i.optionsSummary ? `<span class="text-espresso-dark font-semibold"> (+${escapeHTML(i.optionsSummary)})</span>` : ''}
+                            </span>
+                            <span class="font-mono font-bold text-forest-900">${formatPHP(i.qty * i.unitPrice)}</span>
+                        </div>
+                    `).join('');
+
+                    return `
+                        <div class="p-4 rounded-2xl border transition-all ${
+                            isPending
+                                ? 'bg-white border-espresso-gold shadow-md'
+                                : 'bg-cream-100/70 border-cream-300 opacity-85'
+                        }">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-cream-200">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono font-extrabold text-sm text-forest-950">${escapeHTML(order.orderNo)}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-forest-900 text-espresso-gold">${escapeHTML(order.customer)}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-cream-200 text-forest-900">${escapeHTML(order.orderType)}</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[11px] font-mono text-forest-700">${escapeHTML(timeStr)}</span>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                                        isPending
+                                            ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                                            : (isAccepted ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-800')
+                                    }">
+                                        ${escapeHTML(order.status)}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="py-2.5 space-y-1">${itemsHtml}</div>
+
+                            ${order.notes ? `<div class="mb-2.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950"><strong>Note:</strong> ${escapeHTML(order.notes)}</div>` : ''}
+
+                            <div class="pt-2.5 border-t border-cream-200 flex items-center justify-between gap-3">
+                                <div class="text-xs">
+                                    <span class="text-forest-700">Payment: <strong>${escapeHTML(order.paymentMethod)}</strong></span>
+                                    <span class="mx-1.5">•</span>
+                                    <span class="font-mono font-extrabold text-sm text-forest-950">${formatPHP(order.total)}</span>
+                                </div>
+
+                                ${isPending ? `
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" data-reject-order="${escapeHTML(order.orderNo)}"
+                                            class="wifi-reject-btn px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white text-xs font-bold transition-colors">
+                                            Reject
+                                        </button>
+                                        <button type="button" data-accept-order="${escapeHTML(order.orderNo)}"
+                                            class="wifi-accept-btn px-4 py-1.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-espresso-gold text-xs font-extrabold shadow-sm transition-colors">
+                                            Load to Register
+                                        </button>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            async function acceptWifiOrderToRegister(orderNo) {
+                const order = state.incomingOrders.find(o => o.orderNo === orderNo);
+                if (!order) return;
+
+                state.cart = [];
+                (order.items || []).forEach(item => {
+                    const matchedProd = state.products.find(p => p.id === item.id || p.sku === item.sku || p.name === item.name);
+                    if (matchedProd) {
+                        const qtyToAdd = Math.max(1, Number(item.qty) || 1);
+                        const lineKey = `${matchedProd.id}::${item.optionsSummary || ''}`;
+                        state.cart.push({
+                            lineKey,
+                            productId: matchedProd.id,
+                            qty: qtyToAdd,
+                            unitPrice: Number(item.unitPrice ?? matchedProd.price),
+                            optionsSummary: item.optionsSummary || ''
+                        });
+                    }
+                });
+
+                state.orderType = order.orderType === 'Takeout' ? 'Takeout' : 'Dine-In';
+                const custInput = document.getElementById('customer-name-input');
+                if (custInput) custInput.value = `${order.customer} (${order.orderNo})`;
+
+                order.status = 'accepted';
+                saveIncomingOrders();
+                await updateSupabaseOrderStatus(orderNo, 'accepted');
+
+                try {
+                    const msg = { type: 'ORDER_ACCEPTED', orderNo };
+                    bridgeChannelA?.postMessage(msg);
+                    bridgeChannelB?.postMessage(msg);
+                } catch (e) {}
+
+                closeModalById('wifi-orders-modal');
+                switchTab('register');
+                syncOrderControlsUI();
+                renderAll();
+                showToast(`Loaded ${orderNo} into register cart!`);
+            }
+
+            async function rejectWifiOrder(orderNo) {
+                const order = state.incomingOrders.find(o => o.orderNo === orderNo);
+                if (!order) return;
+                order.status = 'rejected';
+                saveIncomingOrders();
+                await updateSupabaseOrderStatus(orderNo, 'rejected');
+
+                try {
+                    const msg = { type: 'ORDER_REJECTED', orderNo };
+                    bridgeChannelA?.postMessage(msg);
+                    bridgeChannelB?.postMessage(msg);
+                } catch (e) {}
+
+                renderWifiOrdersBadge();
+                renderWifiOrdersList();
+                showToast(`Order ${orderNo} marked rejected.`, 'warning');
+            }
+
+            // =====================================================================
+            // 8. REGISTER, CART & OPTION CONFIGURATOR (NO STOCK LIMITS)
+            // =====================================================================
+            function getAllCategories() {
+                const dynamicCats = state.products.map(p => p.category).filter(Boolean);
+                return ['All', ...Array.from(new Set([...BASE_CATEGORIES, ...dynamicCats]))];
+            }
+
+            function renderCategoryTabs() {
+                const container = document.getElementById('category-tabs');
+                if (!container) return;
+                const categories = getAllCategories();
+                if (!categories.includes(state.activeCategory)) state.activeCategory = 'All';
+
+                container.innerHTML = categories.map(cat => {
+                    const isActive = state.activeCategory === cat;
+                    const count = cat === 'All'
+                        ? state.products.length
+                        : state.products.filter(p => p.category.toLowerCase() === cat.toLowerCase()).length;
+                    return `
+                        <button type="button" data-category="${escapeHTML(cat)}"
+                            class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                                isActive
+                                    ? 'bg-forest-900 text-espresso-gold shadow-sm'
+                                    : 'bg-cream-100 text-forest-800 hover:bg-cream-200 border border-cream-300'
+                            }">
+                            <span>${escapeHTML(cat)}</span>
+                            <span class="text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-espresso-gold text-forest-950 font-extrabold' : 'bg-cream-200 text-forest-800'}">${count}</span>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            function renderProductGrid() {
+                const grid = document.getElementById('product-grid');
+                const searchInput = document.getElementById('product-search');
+                const clearBtn = document.getElementById('clear-search-btn');
+                if (!grid || !searchInput) return;
+
+                const query = searchInput.value.trim().toLowerCase();
+                clearBtn?.classList.toggle('hidden', query.length === 0);
+
+                const filtered = state.products.filter(p => {
+                    const matchesCat = state.activeCategory === 'All' || p.category.toLowerCase() === state.activeCategory.toLowerCase();
+                    const matchesQuery = p.name.toLowerCase().includes(query) ||
+                        p.sku.toLowerCase().includes(query) ||
+                        p.category.toLowerCase().includes(query);
+                    return matchesCat && matchesQuery;
+                });
+
+                if (filtered.length === 0) {
+                    grid.innerHTML = `
+                        <div class="col-span-full bg-cream-50 rounded-2xl border border-dashed border-cream-300 p-10 text-center space-y-2">
+                            <p class="font-bold text-forest-950">No menu items found</p>
+                            <p class="text-xs text-forest-700">Try clearing your search or click "+ Add New Item".</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                grid.innerHTML = filtered.map(prod => {
+                    const inCartQty = state.cart
+                        .filter(c => c.productId === prod.id)
+                        .reduce((sum, c) => sum + c.qty, 0);
+                    const hasOptions = Array.isArray(prod.optionGroups) && prod.optionGroups.length > 0;
+
+                    return `
+                        <div role="button" tabindex="0" data-product-id="${escapeHTML(prod.id)}"
+                            class="product-card group relative text-left bg-cream-50 rounded-2xl p-4 border border-cream-300 hover:border-forest-800 hover:shadow-md active:scale-[0.985] transition-all flex flex-col justify-between shadow-sm cursor-pointer">
+                            ${inCartQty > 0 ? `<span class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-forest-900 text-espresso-gold text-xs font-extrabold flex items-center justify-center shadow ring-2 ring-cream-50">${inCartQty}</span>` : ''}
+
+                            <div>
+                                <div class="flex items-start justify-between gap-2 mb-2.5">
+                                    <div class="w-14 h-14 rounded-2xl bg-cream-100 border border-cream-200 flex items-center justify-center shrink-0 overflow-hidden ${prod.customImage ? 'p-0' : 'p-1.5'}">
+                                        ${renderItemVisual(prod, 'w-11 h-11')}
+                                    </div>
+                                    <div class="flex flex-col items-end gap-1">
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-forest-900/10 text-forest-900">
+                                            ${escapeHTML(prod.category)}
+                                        </span>
+                                        <button type="button" data-quick-edit-id="${escapeHTML(prod.id)}" title="Edit Item / Photo"
+                                            class="quick-edit-product-btn px-2 py-0.5 rounded-lg bg-cream-200 hover:bg-forest-900 text-forest-900 hover:text-espresso-gold text-[10px] font-bold transition-colors">
+                                            Edit
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <h3 class="font-bold text-forest-950 text-base leading-snug group-hover:text-forest-800">
+                                    ${escapeHTML(prod.name)}
+                                </h3>
+                                <p class="text-xs text-forest-700/80 line-clamp-2 mt-1 min-h-[2rem]">
+                                    ${escapeHTML(prod.description || prod.sku)}
+                                </p>
+                            </div>
+
+                            <div class="mt-3 pt-2.5 border-t border-cream-200 flex items-center justify-between">
+                                <span class="font-mono font-extrabold text-forest-950 text-base">${formatPHP(prod.price)}</span>
+                                <span class="px-2.5 py-1 rounded-xl bg-forest-900 group-hover:bg-espresso-gold text-espresso-gold group-hover:text-forest-950 text-xs font-extrabold transition-colors">
+                                    ${hasOptions ? '+ Add-ons' : '+ Add'}
+                                </span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            function handleProductCardSelect(productId) {
+                const prod = state.products.find(p => p.id === productId);
+                if (!prod) return;
+
+                if (Array.isArray(prod.optionGroups) && prod.optionGroups.length > 0) {
+                    openOptionSelectorModal(productId);
+                } else {
+                    addItemToCart(productId, prod.price, '', [], 1);
+                }
+            }
+
+            function openOptionSelectorModal(productId) {
+                const prod = state.products.find(p => p.id === productId);
+                if (!prod) return;
+
+                state.configuringProductId = productId;
+                state.configuringQty = 1;
+
+                const visualEl = document.getElementById('opt-modal-visual');
+                if (visualEl) {
+                    visualEl.className = `w-11 h-11 rounded-2xl bg-cream-100 flex items-center justify-center shrink-0 overflow-hidden ${prod.customImage ? 'p-0' : 'p-1'}`;
+                    visualEl.innerHTML = renderItemVisual(prod, 'w-9 h-9');
+                }
+                document.getElementById('opt-modal-title').textContent = prod.name;
+                document.getElementById('opt-modal-base-price').textContent = `Base: ${formatPHP(prod.price)}`;
+                document.getElementById('opt-modal-qty').textContent = '1';
+
+                const groupsEl = document.getElementById('opt-modal-groups');
+                groupsEl.innerHTML = prod.optionGroups.map((grp, gIdx) => {
+                    const isMulti = grp.type !== 'single';
+                    const inputType = isMulti ? 'checkbox' : 'radio';
+                    const choicesHtml = grp.choices.map((ch, cIdx) => {
+                        const checked = !isMulti && cIdx === 0 ? 'checked' : '';
+                        const deltaText = ch.priceDelta > 0
+                            ? `+${formatPHP(ch.priceDelta)}`
+                            : (ch.priceDelta < 0 ? `-${formatPHP(Math.abs(ch.priceDelta))}` : 'Included');
+
+                        return `
+                            <label class="flex items-center justify-between p-3 rounded-xl border border-cream-300 bg-white hover:border-forest-800 cursor-pointer transition-colors has-[:checked]:border-forest-900 has-[:checked]:bg-espresso-gold/15">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="${inputType}" name="pos-opt-grp-${gIdx}" data-g="${gIdx}" data-c="${cIdx}" ${checked}
+                                        class="opt-choice-input w-4 h-4 accent-forest-900">
+                                    <span class="text-sm font-semibold text-forest-950">${escapeHTML(ch.label)}</span>
+                                </div>
+                                <span class="text-xs font-mono font-bold text-forest-900">${deltaText}</span>
+                            </label>
+                        `;
+                    }).join('');
+
+                    return `
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <h4 class="text-xs font-extrabold uppercase tracking-wider text-forest-900">${escapeHTML(grp.name)}</h4>
+                                <span class="text-[11px] text-forest-700">${isMulti ? 'Multiple allowed' : 'Select one'}</span>
+                            </div>
+                            <div class="space-y-1.5">${choicesHtml}</div>
+                        </div>
+                    `;
+                }).join('');
+
+                updateOptionModalPrice();
+                document.getElementById('option-selector-modal').classList.remove('hidden');
+            }
+
+            function getConfiguredOptionSelection() {
+                const prod = state.products.find(p => p.id === state.configuringProductId);
+                if (!prod) return { unitPrice: 0, summary: '', keys: [] };
+
+                let delta = 0;
+                const labels = [];
+                const keys = [];
+
+                document.querySelectorAll('#opt-modal-groups input:checked').forEach(inp => {
+                    const gIdx = parseInt(inp.dataset.g, 10);
+                    const cIdx = parseInt(inp.dataset.c, 10);
+                    const ch = prod.optionGroups[gIdx]?.choices[cIdx];
+                    if (ch) {
+                        delta += Number(ch.priceDelta || 0);
+                        labels.push(ch.label);
+                        keys.push(`${gIdx}:${cIdx}:${ch.label}`);
+                    }
+                });
+                keys.sort();
+
+                return {
+                    unitPrice: Math.max(0, prod.price + delta),
+                    summary: labels.join(', '),
+                    keys
+                };
+            }
+
+            function updateOptionModalPrice() {
+                const { unitPrice } = getConfiguredOptionSelection();
+                const finalTotal = unitPrice * (state.configuringQty || 1);
+                document.getElementById('opt-modal-final-price').textContent = formatPHP(finalTotal);
+            }
+
+            function confirmAddConfiguredItem() {
+                if (!state.configuringProductId) return;
+                const prodId = state.configuringProductId;
+                const qty = state.configuringQty || 1;
+                const { unitPrice, summary, keys } = getConfiguredOptionSelection();
+
+                state.configuringProductId = null;
+                state.configuringQty = 1;
+                closeModalById('option-selector-modal');
+                addItemToCart(prodId, unitPrice, summary, keys, qty);
+            }
+
+            function addItemToCart(productId, unitPrice, optionsSummary, keys = [], addQty = 1) {
+                const prod = state.products.find(p => p.id === productId);
+                if (!prod) return;
+
+                const qtyToAdd = Math.max(1, addQty);
+                const signature = keys.length > 0 ? keys.join('|') : (optionsSummary || '').trim();
+                const lineKey = `${productId}::${signature}`;
+
+                const existing = state.cart.find(c => c.lineKey === lineKey);
+                if (existing) {
+                    existing.qty += qtyToAdd;
+                } else {
+                    state.cart.push({
+                        lineKey,
+                        productId,
+                        qty: qtyToAdd,
+                        unitPrice: Number(unitPrice ?? prod.price),
+                        optionsSummary: (optionsSummary || '').trim()
+                    });
+                }
+
+                renderProductGrid();
+                renderCart();
+            }
+
+            function updateCartQty(lineKey, delta) {
+                const idx = state.cart.findIndex(c => c.lineKey === lineKey);
+                if (idx === -1) return;
+                const line = state.cart[idx];
+
+                line.qty += delta;
+                if (line.qty <= 0) state.cart.splice(idx, 1);
+
+                renderProductGrid();
+                renderCart();
+            }
+
+            function removeFromCart(lineKey) {
+                state.cart = state.cart.filter(c => c.lineKey !== lineKey);
+                renderProductGrid();
+                renderCart();
+            }
+
+            function calculateCartTotals() {
+                const grossInclusive = state.cart.reduce((sum, line) => sum + line.unitPrice * line.qty, 0);
+                const netOfVat = grossInclusive / 1.12;
+                const includedVat = grossInclusive - netOfVat;
+
+                let discountAmount = 0;
+                let grandTotal = grossInclusive;
+                let discountLabel = '';
+
+                if (state.discountType === 'promo10') {
+                    discountAmount = grossInclusive * 0.10;
+                    grandTotal = grossInclusive - discountAmount;
+                    discountLabel = '10% Promo Discount';
+                } else if (state.discountType === 'sc_pwd') {
+                    discountAmount = includedVat + (netOfVat * 0.20);
+                    grandTotal = netOfVat * 0.80;
+                    discountLabel = '20% SC/PWD + VAT Exempt';
+                }
+
+                return {
+                    grossInclusive,
+                    includedVat: state.discountType === 'sc_pwd' ? 0 : includedVat,
+                    discountAmount,
+                    discountLabel,
+                    grandTotal: Math.max(0, Number(grandTotal.toFixed(2)))
+                };
+            }
+
+            function renderCart() {
+                const container = document.getElementById('cart-items-container');
+                if (!container) return;
+
+                const totalItems = state.cart.reduce((sum, c) => sum + c.qty, 0);
+                const totals = calculateCartTotals();
+
+                document.getElementById('cart-count-pill').textContent = String(totalItems);
+                document.getElementById('summary-subtotal').textContent = formatPHP(totals.grossInclusive);
+                document.getElementById('summary-vat').textContent = formatPHP(totals.includedVat);
+                document.getElementById('summary-vat-label').textContent =
+                    state.discountType === 'sc_pwd' ? 'VAT (Exempted)' : 'VAT (12% Included)';
+
+                const discRow = document.getElementById('discount-row');
+                if (totals.discountAmount > 0) {
+                    discRow?.classList.remove('hidden');
+                    document.getElementById('summary-discount-label').textContent = totals.discountLabel;
+                    document.getElementById('summary-discount').textContent = '-' + formatPHP(totals.discountAmount);
+                } else {
+                    discRow?.classList.add('hidden');
+                }
+
+                document.getElementById('summary-total').textContent = formatPHP(totals.grandTotal);
+                document.getElementById('checkout-btn-amount').textContent = formatPHP(totals.grandTotal);
+                document.getElementById('checkout-btn').disabled = state.cart.length === 0;
+
+                if (state.cart.length === 0) {
+                    container.innerHTML = `
+                        <div class="h-full flex flex-col items-center justify-center text-center py-10 px-4 text-forest-700/70 space-y-2">
+                            <p class="font-bold text-sm text-forest-900">Order cart is empty</p>
+                            <p class="text-xs">Select drinks on the left or accept an incoming Wi-Fi customer order.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = state.cart.map(line => {
+                    const prod = state.products.find(p => p.id === line.productId);
+                    if (!prod) return '';
+                    return `
+                        <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-white border border-cream-300 shadow-sm">
+                            <div class="min-w-0">
+                                <h4 class="font-bold text-xs sm:text-sm text-forest-950 truncate">${escapeHTML(prod.name)}</h4>
+                                ${line.optionsSummary ? `<p class="text-[11px] font-semibold text-espresso-dark">+ ${escapeHTML(line.optionsSummary)}</p>` : ''}
+                                <p class="text-[11px] font-mono text-forest-700">${formatPHP(line.unitPrice)}</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <div class="flex items-center bg-cream-100 border border-cream-300 rounded-xl overflow-hidden">
+                                    <button type="button" data-line-key="${escapeHTML(line.lineKey)}" data-delta="-1" class="cart-qty-btn w-7 h-7 flex items-center justify-center font-bold hover:bg-cream-200">−</button>
+                                    <span class="w-6 text-center font-mono font-extrabold text-xs">${line.qty}</span>
+                                    <button type="button" data-line-key="${escapeHTML(line.lineKey)}" data-delta="1" class="cart-qty-btn w-7 h-7 flex items-center justify-center font-bold hover:bg-cream-200">+</button>
+                                </div>
+                                <span class="w-16 text-right font-mono font-extrabold text-xs sm:text-sm">${formatPHP(line.unitPrice * line.qty)}</span>
+                                <button type="button" data-line-key="${escapeHTML(line.lineKey)}" class="cart-remove-btn p-1 text-forest-700/60 hover:text-rose-600">✕</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // =====================================================================
+            // 9. CHECKOUT, RECEIPT GENERATION & THERMAL PRINT
+            // =====================================================================
+            function openCheckoutModal() {
+                if (state.cart.length === 0) return;
+                const totals = calculateCartTotals();
+                const cust = document.getElementById('customer-name-input')?.value.trim() || 'Walk-in Guest';
+
+                document.getElementById('checkout-modal-subtitle').textContent = `${cust} • ${state.orderType}`;
+                document.getElementById('modal-amount-due').textContent = formatPHP(totals.grandTotal);
+                document.getElementById('cash-tendered-input').value = '';
+                document.getElementById('payment-ref-input').value = '';
+                document.getElementById('cash-change-display').textContent = '₱0.00';
+
+                selectPaymentMethod('Cash');
+                document.getElementById('checkout-modal').classList.remove('hidden');
+                setTimeout(() => document.getElementById('cash-tendered-input')?.focus(), 50);
+            }
+
+            function selectPaymentMethod(method) {
+                state.paymentMethod = method;
+                document.querySelectorAll('.pay-method-btn').forEach(btn => {
+                    const active = btn.dataset.payMethod === method;
+                    btn.className = `pay-method-btn flex flex-col items-center gap-1.5 p-3 rounded-2xl border-2 font-bold text-xs transition-all ${
+                        active
+                            ? 'border-forest-900 bg-forest-900 text-espresso-gold'
+                            : 'border-cream-300 bg-white hover:border-forest-700 text-forest-900'
+                    }`;
+                });
+
+                const isCash = method === 'Cash';
+                document.getElementById('payment-fields-cash')?.classList.toggle('hidden', !isCash);
+                document.getElementById('payment-fields-digital')?.classList.toggle('hidden', isCash);
+
+                if (!isCash) {
+                    document.getElementById('digital-ref-label').textContent =
+                        method === 'Card' ? 'Card Approval / Last 4 Digits *' : 'GCash / Maya Reference Number *';
+                    validateDigitalPayment();
+                } else {
+                    calculateChange();
+                }
+            }
+
+            function calculateChange() {
+                const totals = calculateCartTotals();
+                const tendered = parseFloat(document.getElementById('cash-tendered-input')?.value) || 0;
+                const change = tendered - totals.grandTotal;
+                const display = document.getElementById('cash-change-display');
+                const confirmBtn = document.getElementById('confirm-sale-btn');
+
+                if (tendered >= totals.grandTotal - 0.001) {
+                    if (display) display.textContent = formatPHP(Math.max(0, change));
+                    if (confirmBtn) confirmBtn.disabled = false;
+                } else {
+                    if (display) display.textContent = 'Insufficient';
+                    if (confirmBtn) confirmBtn.disabled = true;
+                }
+            }
+
+            function validateDigitalPayment() {
+                const ref = document.getElementById('payment-ref-input')?.value.trim() || '';
+                const confirmBtn = document.getElementById('confirm-sale-btn');
+                if (confirmBtn) confirmBtn.disabled = ref.length < 3;
+            }
+
+            function processSale() {
+                if (state.cart.length === 0) return;
+                const totals = calculateCartTotals();
+                const customer = document.getElementById('customer-name-input')?.value.trim() || 'Walk-in Guest';
+                const receiptNo = 'OR-' + String(Date.now()).slice(-6);
+
+                const cashTendered = state.paymentMethod === 'Cash'
+                    ? (parseFloat(document.getElementById('cash-tendered-input')?.value) || totals.grandTotal)
+                    : totals.grandTotal;
+                const changeDue = state.paymentMethod === 'Cash' ? Math.max(0, cashTendered - totals.grandTotal) : 0;
+                const referenceNo = state.paymentMethod === 'Cash'
+                    ? ''
+                    : (document.getElementById('payment-ref-input')?.value.trim() || '');
+
+                const soldItems = state.cart.map(line => {
+                    const prod = state.products.find(p => p.id === line.productId);
+                    return {
+                        productId: line.productId,
+                        sku: prod?.sku || '',
+                        name: prod?.name || 'Item',
+                        optionsSummary: line.optionsSummary || '',
+                        qty: line.qty,
+                        unitPrice: line.unitPrice,
+                        lineTotal: Number((line.unitPrice * line.qty).toFixed(2))
+                    };
+                });
+
+                const tx = {
+                    receiptNo,
+                    timestamp: new Date().toISOString(),
+                    customer,
+                    orderType: state.orderType,
+                    paymentMethod: state.paymentMethod,
+                    referenceNo,
+                    discountType: state.discountType,
+                    discountLabel: totals.discountLabel,
+                    subtotal: Number(totals.grossInclusive.toFixed(2)),
+                    vat: Number(totals.includedVat.toFixed(2)),
+                    discountAmount: Number(totals.discountAmount.toFixed(2)),
+                    grandTotal: totals.grandTotal,
+                    cashTendered: Number(cashTendered.toFixed(2)),
+                    changeDue: Number(changeDue.toFixed(2)),
+                    items: soldItems
+                };
+
+                state.transactions.unshift(tx);
+                state.cart = [];
+                state.discountType = 'none';
+                document.getElementById('customer-name-input').value = 'Walk-in Guest';
+
+                saveTransactions();
+                closeModalById('checkout-modal');
+                syncOrderControlsUI();
+                renderAll();
+                showReceiptModal(tx);
+                showToast(`Order ${receiptNo} completed!`);
+            }
+
+            function showReceiptModal(tx) {
+                const area = document.getElementById('printable-receipt-area');
+                if (!area) return;
+
+                const dateStr = new Date(tx.timestamp).toLocaleString('en-PH', {
+                    year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit'
+                });
+
+                const itemsHtml = (tx.items || []).map(item => `
+                    <div class="space-y-0.5">
+                        <div class="flex justify-between">
+                            <span>${item.qty}x ${escapeHTML(item.name)}</span>
+                            <span>${formatPHP(item.lineTotal)}</span>
+                        </div>
+                        ${item.optionsSummary ? `<div class="text-[10px] text-slate-600 pl-3">+ ${escapeHTML(item.optionsSummary)}</div>` : ''}
+                    </div>
+                `).join('');
+
+                area.innerHTML = `
+                    <div class="text-center border-b border-dashed border-slate-400 pb-3 space-y-0.5">
+                        <div class="font-bold text-sm uppercase">Motion Drive Cafe</div>
+                        <div class="text-[11px]">by YourDailyBean</div>
+                        <div class="text-[10px] text-slate-600">Official POS Receipt</div>
+                    </div>
+
+                    <div class="text-[11px] space-y-0.5 border-b border-dashed border-slate-400 pb-2.5">
+                        <div class="flex justify-between"><span>OR #:</span><strong>${escapeHTML(tx.receiptNo)}</strong></div>
+                        <div class="flex justify-between"><span>Date:</span><span>${escapeHTML(dateStr)}</span></div>
+                        <div class="flex justify-between"><span>Guest:</span><span>${escapeHTML(tx.customer)}</span></div>
+                        <div class="flex justify-between"><span>Type:</span><span>${escapeHTML(tx.orderType)}</span></div>
+                    </div>
+
+                    <div class="space-y-1.5 border-b border-dashed border-slate-400 pb-2.5">
+                        ${itemsHtml}
+                    </div>
+
+                    <div class="space-y-1 text-[11px]">
+                        <div class="flex justify-between"><span>Subtotal:</span><span>${formatPHP(tx.subtotal)}</span></div>
+                        <div class="flex justify-between"><span>VAT (12%):</span><span>${formatPHP(tx.vat)}</span></div>
+                        ${tx.discountAmount > 0 ? `<div class="flex justify-between"><span>${escapeHTML(tx.discountLabel)}:</span><span>-${formatPHP(tx.discountAmount)}</span></div>` : ''}
+                        <div class="flex justify-between font-bold text-sm pt-1 border-t border-slate-300">
+                            <span>TOTAL:</span><span>${formatPHP(tx.grandTotal)}</span>
+                        </div>
+                        <div class="flex justify-between pt-1"><span>Paid (${escapeHTML(tx.paymentMethod)}):</span><span>${formatPHP(tx.cashTendered)}</span></div>
+                        ${tx.paymentMethod === 'Cash' ? `<div class="flex justify-between"><span>Change:</span><span>${formatPHP(tx.changeDue)}</span></div>` : ''}
+                        ${tx.referenceNo ? `<div class="flex justify-between"><span>Ref #:</span><span>${escapeHTML(tx.referenceNo)}</span></div>` : ''}
+                    </div>
+
+                    <div class="text-center text-[10px] text-slate-600 pt-2 border-t border-dashed border-slate-400">
+                        Thank you for visiting Motion Drive Cafe!
+                    </div>
+                `;
+
+                document.getElementById('receipt-modal').classList.remove('hidden');
+            }
+
+            function triggerThermalReceiptPrint() {
+                document.body.classList.remove('print-mode-report');
+                document.body.classList.add('print-mode-receipt');
+                window.print();
+                setTimeout(() => document.body.classList.remove('print-mode-receipt'), 500);
+            }
+
+            // =====================================================================
+            // 10. MENU CATALOG TABLE & PRODUCT EDITOR MODAL (NO STOCK TRACKING)
+            // =====================================================================
+            function renderInventoryTable() {
+                const tbody = document.getElementById('inventory-table-body');
+                if (!tbody) return;
+                const q = (document.getElementById('inventory-search')?.value || '').trim().toLowerCase();
+
+                const filtered = state.products.filter(p =>
+                    p.name.toLowerCase().includes(q) ||
+                    p.sku.toLowerCase().includes(q) ||
+                    p.category.toLowerCase().includes(q)
+                );
+
+                tbody.innerHTML = filtered.map(p => `
+                    <tr class="hover:bg-cream-100/80 transition-colors">
+                        <td class="py-3 px-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-cream-100 border border-cream-300 flex items-center justify-center shrink-0 overflow-hidden ${p.customImage ? 'p-0' : 'p-1'}">
+                                    ${renderItemVisual(p, 'w-8 h-8')}
+                                </div>
+                                <div>
+                                    <div class="font-bold text-forest-950">${escapeHTML(p.name)}</div>
+                                    <div class="text-xs text-forest-700">${(p.optionGroups?.length || 0) > 0 ? 'With add-on options' : 'Standard item'}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4 font-mono text-xs text-forest-800">${escapeHTML(p.sku)}</td>
+                        <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cream-200 text-forest-900">${escapeHTML(p.category)}</span></td>
+                        <td class="py-3 px-4 text-right font-mono text-xs text-forest-800">${formatPHP(p.cost)}</td>
+                        <td class="py-3 px-4 text-right font-mono font-bold text-forest-950">${formatPHP(p.price)}</td>
+                        <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                            <button type="button" data-edit-id="${escapeHTML(p.id)}" class="inv-edit-btn px-2.5 py-1 rounded-lg bg-forest-900 hover:bg-forest-800 text-espresso-gold text-xs font-bold transition-colors">Edit</button>
+                            <button type="button" data-delete-id="${escapeHTML(p.id)}" class="inv-delete-btn px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-bold transition-colors">Delete</button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            function renderVisualPickerAndPreview() {
+                const selectedKey = document.getElementById('prod-visual')?.value || 'latte';
+                const previewEl = document.getElementById('prod-visual-preview');
+                const removeBtn = document.getElementById('remove-photo-btn');
+                const gridEl = document.getElementById('visual-icon-picker-grid');
+
+                if (previewEl) {
+                    if (state.draftCustomImage) {
+                        previewEl.innerHTML = `<img src="${escapeHTML(state.draftCustomImage)}" alt="Preview" class="w-full h-full object-cover">`;
+                        removeBtn?.classList.remove('hidden');
+                    } else {
+                        previewEl.innerHTML = getDrinkSVG(selectedKey, 'w-12 h-12');
+                        removeBtn?.classList.add('hidden');
+                    }
+                }
+
+                if (gridEl) {
+                    gridEl.innerHTML = VISUAL_ICONS.map(ic => {
+                        const isSelected = !state.draftCustomImage && selectedKey === ic.key;
+                        return `
+                            <button type="button" data-visual-key="${ic.key}" title="${ic.label}"
+                                class="visual-icon-btn p-1.5 rounded-xl border flex items-center justify-center transition-all ${
+                                    isSelected
+                                        ? 'bg-espresso-gold/25 border-forest-900 ring-2 ring-forest-900'
+                                        : 'bg-white border-cream-300 hover:border-forest-700'
+                                }">
+                                ${getDrinkSVG(ic.key, 'w-7 h-7')}
+                            </button>
+                        `;
+                    }).join('');
+                }
+            }
+
+            function renderOptionGroupsBuilder() {
+                const container = document.getElementById('product-options-builder');
+                if (!container) return;
+
+                if (state.draftOptionGroups.length === 0) {
+                    container.innerHTML = `<p class="text-xs text-forest-700/75 italic">No add-on groups attached. Click "+ Coffee Add-ons" above to add Oat Milk, Extra Shot, Caramel & Chocolate.</p>`;
+                    return;
+                }
+
+                container.innerHTML = state.draftOptionGroups.map((grp, gIdx) => `
+                    <div class="p-3.5 rounded-2xl bg-white border border-cream-300 space-y-2.5">
+                        <div class="flex items-center gap-2">
+                            <input type="text" data-g="${gIdx}" data-field="name" value="${escapeHTML(grp.name)}" placeholder="Group Name (e.g., Add-ons)"
+                                class="opt-group-field flex-1 px-3 py-1.5 bg-cream-100 border border-cream-300 rounded-lg text-xs font-bold">
+                            <select data-g="${gIdx}" data-field="type" class="opt-group-field px-2.5 py-1.5 bg-cream-100 border border-cream-300 rounded-lg text-xs font-semibold">
+                                <option value="multiple" ${grp.type !== 'single' ? 'selected' : ''}>Multi-Select</option>
+                                <option value="single" ${grp.type === 'single' ? 'selected' : ''}>Single Choice</option>
+                            </select>
+                            <button type="button" data-g="${gIdx}" class="remove-group-btn px-2 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100">Remove</button>
+                        </div>
+                        <div class="space-y-1.5">
+                            ${grp.choices.map((ch, cIdx) => `
+                                <div class="flex items-center gap-2">
+                                    <input type="text" data-g="${gIdx}" data-c="${cIdx}" data-field="label" value="${escapeHTML(ch.label)}" placeholder="Choice label"
+                                        class="opt-choice-field flex-1 px-2.5 py-1.5 bg-cream-50 border border-cream-300 rounded-lg text-xs">
+                                    <input type="number" step="0.01" data-g="${gIdx}" data-c="${cIdx}" data-field="priceDelta" value="${Number(ch.priceDelta || 0)}" placeholder="+₱"
+                                        class="opt-choice-field w-24 px-2.5 py-1.5 bg-cream-50 border border-cream-300 rounded-lg font-mono text-xs text-right">
+                                    <button type="button" data-g="${gIdx}" data-c="${cIdx}" class="remove-choice-btn px-2 py-1 text-rose-600 font-bold text-xs">✕</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <button type="button" data-g="${gIdx}" class="add-choice-btn text-xs font-bold text-forest-800 hover:text-forest-950">+ Add Choice</button>
+                    </div>
+                `).join('');
+            }
+
+            function openProductModal(productId = null) {
+                const existing = productId ? state.products.find(p => p.id === productId) : null;
+                document.getElementById('product-modal-title').textContent = existing ? 'Edit Menu Item' : 'Add Menu Item';
+                document.getElementById('prod-id').value = existing ? existing.id : '';
+                document.getElementById('prod-name').value = existing ? existing.name : '';
+                document.getElementById('prod-sku').value = existing ? existing.sku : `YDB-${String(state.products.length + 1).padStart(3, '0')}`;
+                document.getElementById('prod-category').value = existing ? existing.category : 'Coffee';
+                document.getElementById('prod-desc').value = existing ? (existing.description || '') : '';
+                document.getElementById('prod-cost').value = existing ? existing.cost : '';
+                document.getElementById('prod-price').value = existing ? existing.price : '';
+                document.getElementById('prod-visual').value = existing ? (existing.visual || 'latte') : 'latte';
+
+                state.draftCustomImage = existing?.customImage || '';
+                state.draftOptionGroups = existing ? structuredClone(existing.optionGroups || []) : [];
+
+                const datalist = document.getElementById('category-suggestions');
+                if (datalist) {
+                    datalist.innerHTML = getAllCategories()
+                        .filter(c => c !== 'All')
+                        .map(c => `<option value="${escapeHTML(c)}">`)
+                        .join('');
+                }
+
+                renderVisualPickerAndPreview();
+                renderOptionGroupsBuilder();
+                document.getElementById('product-modal').classList.remove('hidden');
+            }
+
+            function handleSaveProductSubmit(e) {
+                e.preventDefault();
+                const id = document.getElementById('prod-id').value.trim();
+                const cleanedGroups = state.draftOptionGroups
+                    .map(g => ({
+                        id: g.id || 'grp_' + Date.now(),
+                        name: (g.name || 'Options').trim(),
+                        type: g.type === 'single' ? 'single' : 'multiple',
+                        choices: (g.choices || [])
+                            .filter(c => (c.label || '').trim().length > 0)
+                            .map((c, idx) => ({
+                                id: c.id || `opt_${Date.now()}_${idx}`,
+                                label: c.label.trim(),
+                                priceDelta: Number(c.priceDelta || 0)
+                            }))
+                    }))
+                    .filter(g => g.choices.length > 0);
+
+                const itemData = {
+                    id: id || 'ydb_' + Date.now(),
+                    name: document.getElementById('prod-name').value.trim(),
+                    sku: document.getElementById('prod-sku').value.trim().toUpperCase(),
+                    category: document.getElementById('prod-category').value.trim() || 'Coffee',
+                    description: document.getElementById('prod-desc').value.trim(),
+                    cost: Math.max(0, parseFloat(document.getElementById('prod-cost').value) || 0),
+                    price: Math.max(0, parseFloat(document.getElementById('prod-price').value) || 0),
+                    visual: document.getElementById('prod-visual').value || 'latte',
+                    customImage: state.draftCustomImage || '',
+                    optionGroups: cleanedGroups
+                };
+
+                if (id) {
+                    const idx = state.products.findIndex(p => p.id === id);
+                    if (idx !== -1) state.products[idx] = itemData;
+                } else {
+                    state.products.unshift(itemData);
+                }
+
+                saveProducts();
+                closeModalById('product-modal');
+                renderAll();
+                showToast(`Saved "${itemData.name}" & synced menu!`);
+            }
+
+            async function deleteProductById(productId) {
+                const prod = state.products.find(p => p.id === productId);
+                if (!prod) return;
+                const confirmed = await openCustomDialog({
+                    title: 'Delete Menu Item',
+                    message: `Remove "${prod.name}" from the YourDailyBean menu?`
+                });
+                if (!confirmed) return;
+
+                state.products = state.products.filter(p => p.id !== productId);
+                state.cart = state.cart.filter(c => c.productId !== productId);
+                saveProducts();
+                renderAll();
+                showToast(`Deleted "${prod.name}".`);
+            }
+
+            // =====================================================================
+            // 11. SALES REPORTS, PDF/CSV EXPORT & TRANSACTION MANAGEMENT
+            // =====================================================================
+            function renderSalesKPIs() {
+                const gross = state.transactions.reduce((sum, t) => sum + Number(t.grandTotal || 0), 0);
+                const count = state.transactions.length;
+                const aov = count > 0 ? gross / count : 0;
+
+                const itemCounts = {};
+                state.transactions.forEach(tx => {
+                    (tx.items || []).forEach(i => {
+                        itemCounts[i.name] = (itemCounts[i.name] || 0) + Number(i.qty || 0);
+                    });
+                });
+                const topEntry = Object.entries(itemCounts).sort((a, b) => b[1] - a[1])[0];
+
+                document.getElementById('kpi-gross-sales').textContent = formatPHP(gross);
+                document.getElementById('kpi-tx-count').textContent = String(count);
+                document.getElementById('kpi-aov').textContent = formatPHP(aov);
+                document.getElementById('kpi-top-item').textContent = topEntry ? `${topEntry[0]} (${topEntry[1]} sold)` : 'No sales yet';
+                document.getElementById('kpi-catalog-note').textContent = `${state.products.length} active menu item${state.products.length === 1 ? '' : 's'}`;
+            }
+
+            function renderSalesTable() {
+                const tbody = document.getElementById('sales-table-body');
+                if (!tbody) return;
+                const methodFilter = document.getElementById('sales-method-filter')?.value || 'All';
+                const q = (document.getElementById('sales-search')?.value || '').trim().toLowerCase();
+
+                const filtered = state.transactions.filter(tx => {
+                    const matchMethod = methodFilter === 'All' || tx.paymentMethod === methodFilter;
+                    const matchQuery = tx.receiptNo.toLowerCase().includes(q) || (tx.customer || '').toLowerCase().includes(q);
+                    return matchMethod && matchQuery;
+                });
+
+                if (filtered.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-xs text-forest-700">No matching transactions recorded yet.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = filtered.map(tx => {
+                    const dt = new Date(tx.timestamp).toLocaleString('en-PH', {
+                        month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit'
+                    });
+                    const count = (tx.items || []).reduce((s, i) => s + Number(i.qty || 0), 0);
+                    return `
+                        <tr class="hover:bg-cream-100/80">
+                            <td class="py-3 px-4 font-mono font-bold text-xs text-forest-950">${escapeHTML(tx.receiptNo)}</td>
+                            <td class="py-3 px-4 text-xs text-forest-800">${escapeHTML(dt)}</td>
+                            <td class="py-3 px-4 font-semibold text-xs text-forest-950">${escapeHTML(tx.customer)}</td>
+                            <td class="py-3 px-4 text-xs">${escapeHTML(tx.orderType)}</td>
+                            <td class="py-3 px-4 text-xs font-semibold">${escapeHTML(tx.paymentMethod)}</td>
+                            <td class="py-3 px-4 text-center font-mono text-xs">${count}</td>
+                            <td class="py-3 px-4 text-right font-mono font-extrabold text-forest-950">${formatPHP(tx.grandTotal)}</td>
+                            <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                                <button type="button" data-receipt-no="${escapeHTML(tx.receiptNo)}" class="tx-view-btn px-2.5 py-1 rounded-lg bg-forest-900 text-espresso-gold text-xs font-bold hover:bg-forest-800">Receipt</button>
+                                <button type="button" data-delete-or="${escapeHTML(tx.receiptNo)}" class="tx-delete-btn px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-600 hover:text-white">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            async function deleteSingleTransaction(receiptNo) {
+                const tx = state.transactions.find(t => t.receiptNo === receiptNo);
+                if (!tx) return;
+                const confirmed = await openCustomDialog({
+                    title: `Delete ${receiptNo}?`,
+                    message: 'This will remove the transaction from your sales log.'
+                });
+                if (!confirmed) return;
+
+                state.transactions = state.transactions.filter(t => t.receiptNo !== receiptNo);
+                saveTransactions();
+                renderAll();
+                showToast(`Deleted ${receiptNo}.`);
+            }
+
+            async function clearAllTransactions() {
+                if (state.transactions.length === 0) return;
+                const confirmed = await openCustomDialog({
+                    title: 'Clear All Sales History?',
+                    message: `Delete all ${state.transactions.length} recorded transactions? This cannot be undone.`
+                });
+                if (!confirmed) return;
+
+                state.transactions = [];
+                saveTransactions();
+                renderAll();
+                showToast('All transaction records cleared.');
+            }
+
+            function exportSalesCSV() {
+                if (state.transactions.length === 0) {
+                    showToast('No transactions to export.', 'warning');
+                    return;
+                }
+                const headers = ['ReceiptNo', 'Timestamp', 'Customer', 'OrderType', 'PaymentMethod', 'ReferenceNo', 'Subtotal', 'VAT', 'Discount', 'GrandTotal'];
+                const rows = state.transactions.map(t => [
+                    t.receiptNo, t.timestamp, `"${(t.customer || '').replace(/"/g, '""')}"`,
+                    t.orderType, t.paymentMethod, t.referenceNo || '',
+                    t.subtotal, t.vat, t.discountAmount, t.grandTotal
+                ].join(','));
+
+                const csv = [headers.join(','), ...rows].join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `YourDailyBean_Sales_${new Date().toISOString().slice(0, 10)}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('CSV sales report downloaded!');
+            }
+
+            function exportSalesToPDF() {
+                const sheet = document.getElementById('pdf-report-sheet');
+                if (!sheet) return;
+                const totalRev = state.transactions.reduce((s, t) => s + Number(t.grandTotal || 0), 0);
+
+                sheet.innerHTML = `
+                    <div style="font-family: Inter, sans-serif; color: #0b1812;">
+                        <h1 style="font-size: 20px; font-weight: 800; margin: 0;">Motion Drive Cafe by YourDailyBean — Sales Report</h1>
+                        <p style="font-size: 12px; color: #275949; margin: 4px 0 16px;">Generated on ${new Date().toLocaleString('en-PH')} • Total Orders: ${state.transactions.length} • Total Revenue: ${formatPHP(totalRev)}</p>
+                        <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+                            <thead>
+                                <tr style="background: #13261d; color: #fdfbf7; text-align: left;">
+                                    <th style="padding: 8px;">Receipt #</th>
+                                    <th style="padding: 8px;">Date & Time</th>
+                                    <th style="padding: 8px;">Guest</th>
+                                    <th style="padding: 8px;">Type</th>
+                                    <th style="padding: 8px;">Payment</th>
+                                    <th style="padding: 8px; text-align: right;">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${state.transactions.map(t => `
+                                    <tr style="border-bottom: 1px solid #dacdb5;">
+                                        <td style="padding: 6px 8px; font-family: monospace;">${escapeHTML(t.receiptNo)}</td>
+                                        <td style="padding: 6px 8px;">${escapeHTML(new Date(t.timestamp).toLocaleString('en-PH'))}</td>
+                                        <td style="padding: 6px 8px;">${escapeHTML(t.customer)}</td>
+                                        <td style="padding: 6px 8px;">${escapeHTML(t.orderType)}</td>
+                                        <td style="padding: 6px 8px;">${escapeHTML(t.paymentMethod)}</td>
+                                        <td style="padding: 6px 8px; text-align: right; font-family: monospace; font-weight: 700;">${formatPHP(t.grandTotal)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+
+                document.body.classList.remove('print-mode-receipt');
+                document.body.classList.add('print-mode-report');
+                window.print();
+                setTimeout(() => document.body.classList.remove('print-mode-report'), 500);
+            }
+
+            // =====================================================================
+            // 12. DIALOG HELPERS, NAVIGATION & UI RENDERING
+            // =====================================================================
+            function openCustomDialog({ title, message, inputDefault = null }) {
+                return new Promise((resolve) => {
+                    const modal = document.getElementById('custom-dialog-modal');
+                    document.getElementById('dialog-title').textContent = title;
+                    document.getElementById('dialog-message').textContent = message;
+
+                    const inputWrap = document.getElementById('dialog-input-wrapper');
+                    const inputEl = document.getElementById('dialog-input');
+                    if (inputDefault !== null) {
+                        inputWrap.classList.remove('hidden');
+                        inputEl.value = inputDefault;
+                    } else {
+                        inputWrap.classList.add('hidden');
+                    }
+
+                    modal.classList.remove('hidden');
+
+                    const cleanup = () => {
+                        modal.classList.add('hidden');
+                        confirmBtn.removeEventListener('click', onConfirm);
+                        cancelBtn.removeEventListener('click', onCancel);
+                    };
+                    const onConfirm = () => {
+                        cleanup();
+                        if (inputDefault !== null) resolve(inputEl.value);
+                        else resolve(true);
+                    };
+                    const onCancel = () => {
+                        cleanup();
+                        resolve(null);
+                    };
+
+                    const confirmBtn = document.getElementById('dialog-confirm-btn');
+                    const cancelBtn = document.getElementById('dialog-cancel-btn');
+                    confirmBtn.addEventListener('click', onConfirm);
+                    cancelBtn.addEventListener('click', onCancel);
+                });
+            }
+
+            function switchTab(tabName) {
+                state.activeTab = tabName;
+                ['register', 'inventory', 'sales'].forEach(t => {
+                    const view = document.getElementById(`view-${t}`);
+                    const btn = document.getElementById(`tab-btn-${t}`);
+                    const active = t === tabName;
+                    view?.classList.toggle('hidden', !active);
+                    if (btn) {
+                        btn.className = `tab-btn flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm transition-all ${
+                            active
+                                ? 'font-bold bg-espresso-gold text-forest-950 shadow'
+                                : 'font-semibold text-cream-200 hover:text-white'
+                        }`;
+                    }
+                });
+                renderAll();
+            }
+
+            function syncOrderControlsUI() {
+                document.querySelectorAll('.order-type-btn').forEach(btn => {
+                    const active = btn.dataset.orderType === state.orderType;
+                    btn.className = `order-type-btn py-1.5 rounded-lg text-xs transition-all ${
+                        active
+                            ? 'font-bold bg-espresso-gold text-forest-950 shadow-sm'
+                            : 'font-semibold text-cream-200 hover:text-white'
+                    }`;
+                });
+
+                document.querySelectorAll('.discount-btn').forEach(btn => {
+                    const active = btn.dataset.discount === state.discountType;
+                    btn.className = `discount-btn py-1.5 px-2 rounded-xl border text-xs transition-all ${
+                        active
+                            ? 'font-bold bg-forest-900 text-espresso-gold border-forest-900'
+                            : 'font-semibold bg-white text-forest-900 border-cream-300 hover:border-forest-700'
+                    }`;
+                });
+            }
+
+            function renderAll() {
+                renderCategoryTabs();
+                renderProductGrid();
+                renderCart();
+                renderInventoryTable();
+                renderSalesKPIs();
+                renderSalesTable();
+                renderWifiOrdersBadge();
+                if (window.lucide) lucide.createIcons();
+            }
+
+            function updateClock() {
+                const el = document.getElementById('live-clock');
+                if (!el) return;
+                el.textContent = new Date().toLocaleTimeString('en-PH', {
+                    hour: '2-digit', minute: '2-digit', second: '2-digit'
+                });
+            }
+
+            function copyTextFallback(text, msg) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(msg);
+                } catch (e) {
+                    showToast('Unable to copy automatically.', 'warning');
+                }
+                document.body.removeChild(ta);
+            }
+
+            // =====================================================================
+            // 13. EVENT BINDINGS
+            // =====================================================================
+            function bindEvents() {
+                document.addEventListener('pointerdown', unlockAudioContext, { once: true });
+
+                // Navigation Tabs
+                document.querySelectorAll('.tab-btn').forEach(btn => {
+                    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+                });
+
+                // Header Utility Buttons
+                document.getElementById('header-wifi-orders-btn')?.addEventListener('click', () => {
+                    renderWifiOrdersList();
+                    document.getElementById('wifi-orders-modal').classList.remove('hidden');
+                });
+
+                document.getElementById('header-sound-toggle-btn')?.addEventListener('click', () => {
+                    state.soundEnabled = !state.soundEnabled;
+                    const icon = document.getElementById('header-sound-icon');
+                    if (icon) {
+                        icon.setAttribute('data-lucide', state.soundEnabled ? 'volume-2' : 'volume-x');
+                        if (window.lucide) lucide.createIcons();
+                    }
+                    showToast(state.soundEnabled ? 'Incoming order chime enabled.' : 'Incoming order chime muted.');
+                });
+
+                document.getElementById('header-wifi-setup-btn')?.addEventListener('click', () => {
+                    document.getElementById('pos-sb-url-input').value = state.wifiConfig.sbUrl || '';
+                    document.getElementById('pos-sb-key-input').value = state.wifiConfig.sbKey || '';
+                    document.getElementById('wifi-setup-modal').classList.remove('hidden');
+                });
+
+                document.getElementById('header-lock-btn')?.addEventListener('click', lockTerminal);
+
+                document.getElementById('header-reset-btn')?.addEventListener('click', async () => {
+                    const ok = await openCustomDialog({
+                        title: 'Restore Default Menu?',
+                        message: 'Reset all menu items back to the default YourDailyBean catalog?'
+                    });
+                    if (!ok) return;
+                    state.products = structuredClone(DEFAULT_PRODUCTS);
+                    state.cart = [];
+                    saveProducts();
+                    renderAll();
+                    showToast('Restored default YourDailyBean menu.');
+                });
+
+                // Wi-Fi Orders Queue Modal Events
+                document.getElementById('wifi-modal-test-chime-btn')?.addEventListener('click', () => {
+                    playIncomingOrderChime(true);
+                    showToast('Barista alert chime played!');
+                });
+
+                document.getElementById('wifi-clear-handled-btn')?.addEventListener('click', () => {
+                    state.incomingOrders = state.incomingOrders.filter(o => o.status === 'pending');
+                    saveIncomingOrders();
+                    renderWifiOrdersBadge();
+                    renderWifiOrdersList();
+                    showToast('Cleared handled Wi-Fi orders.');
+                });
+
+                document.getElementById('wifi-orders-list')?.addEventListener('click', (e) => {
+                    const acceptBtn = e.target.closest('.wifi-accept-btn');
+                    if (acceptBtn) {
+                        acceptWifiOrderToRegister(acceptBtn.dataset.acceptOrder);
+                        return;
+                    }
+                    const rejectBtn = e.target.closest('.wifi-reject-btn');
+                    if (rejectBtn) {
+                        rejectWifiOrder(rejectBtn.dataset.rejectOrder);
+                    }
+                });
+
+                // Wi-Fi Sync Setup Modal Events
+                document.getElementById('pos-wifi-config-form')?.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    state.wifiConfig.sbUrl = document.getElementById('pos-sb-url-input').value.trim().replace(/\/+$/, '');
+                    state.wifiConfig.sbKey = document.getElementById('pos-sb-key-input').value.trim();
+
+                    const serialized = JSON.stringify(state.wifiConfig);
+                    localStorage.setItem(STORAGE_KEYS.WIFI_CONFIG, serialized);
+                    localStorage.setItem(STORAGE_KEYS.WIFI_CONFIG_ALT, serialized);
+
+                    updatePosWifiIndicators();
+                    pushCatalogToSupabase();
+                    fetchIncomingOrdersFromSupabase();
+                    closeModalById('wifi-setup-modal');
+                    showToast('Wi-Fi sync settings saved & menu pushed!');
+                });
+
+                document.getElementById('pos-copy-customer-link-btn')?.addEventListener('click', () => {
+                    const baseDir = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+                    const targetUrl = new URL('yourdailybean_self_order_kiosk_mobile_menu.html', baseDir);
+                    const tableVal = document.getElementById('pos-qr-table-input')?.value.trim();
+                    if (tableVal) targetUrl.searchParams.set('table', tableVal);
+                    if (state.wifiConfig.sbUrl) targetUrl.searchParams.set('sb_url', state.wifiConfig.sbUrl);
+                    if (state.wifiConfig.sbKey) targetUrl.searchParams.set('sb_key', state.wifiConfig.sbKey);
+                    copyTextFallback(targetUrl.toString(), 'Auto-connect customer menu link copied!');
+                });
+
+                document.getElementById('pos-disconnect-wifi-btn')?.addEventListener('click', () => {
+                    state.wifiConfig = { sbUrl: '', sbKey: '' };
+                    localStorage.removeItem(STORAGE_KEYS.WIFI_CONFIG);
+                    localStorage.removeItem(STORAGE_KEYS.WIFI_CONFIG_ALT);
+                    document.getElementById('pos-sb-url-input').value = '';
+                    document.getElementById('pos-sb-key-input').value = '';
+                    updatePosWifiIndicators();
+                    showToast('Disconnected Supabase cloud relay.');
+                });
+
+                document.getElementById('pos-copy-sql-btn')?.addEventListener('click', () => {
+                    const sql = document.getElementById('pos-supabase-sql')?.textContent || '';
+                    copyTextFallback(sql, 'Supabase SQL copied to clipboard!');
+                });
+
+                // Add Product Buttons
+                document.getElementById('register-add-product-btn')?.addEventListener('click', () => openProductModal(null));
+                document.getElementById('inv-add-product-btn')?.addEventListener('click', () => openProductModal(null));
+
+                // Register Search & Category Filters
+                document.getElementById('product-search')?.addEventListener('input', renderProductGrid);
+                document.getElementById('clear-search-btn')?.addEventListener('click', () => {
+                    const inp = document.getElementById('product-search');
+                    if (inp) inp.value = '';
+                    renderProductGrid();
+                });
+
+                document.getElementById('category-tabs')?.addEventListener('click', (e) => {
+                    const btn = e.target.closest('.cat-filter-btn');
+                    if (!btn) return;
+                    state.activeCategory = btn.dataset.category || 'All';
+                    renderCategoryTabs();
+                    renderProductGrid();
+                });
+
+                // Product Grid Card & Quick Edit
+                document.getElementById('product-grid')?.addEventListener('click', (e) => {
+                    const editBtn = e.target.closest('.quick-edit-product-btn');
+                    if (editBtn) {
+                        e.stopPropagation();
+                        openProductModal(editBtn.dataset.quickEditId);
+                        return;
+                    }
+                    const card = e.target.closest('.product-card');
+                    if (card) {
+                        handleProductCardSelect(card.dataset.productId);
+                    }
+                });
+
+                // Order Type, Guest Prompt & Discounts
+                document.querySelectorAll('.order-type-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.orderType = btn.dataset.orderType || 'Dine-In';
+                        syncOrderControlsUI();
+                    });
+                });
+
+                document.querySelectorAll('.discount-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.discountType = btn.dataset.discount || 'none';
+                        syncOrderControlsUI();
+                        renderCart();
+                    });
+                });
+
+                document.getElementById('quick-customer-btn')?.addEventListener('click', async () => {
+                    const current = document.getElementById('customer-name-input')?.value || '';
+                    const val = await openCustomDialog({
+                        title: 'Guest Name or Table #',
+                        message: 'Enter guest name or table number for this order:',
+                        inputDefault: current
+                    });
+                    if (val !== null && val.trim()) {
+                        document.getElementById('customer-name-input').value = val.trim();
+                    }
+                });
+
+                document.getElementById('clear-cart-btn')?.addEventListener('click', () => {
+                    if (state.cart.length === 0) return;
+                    state.cart = [];
+                    renderProductGrid();
+                    renderCart();
+                });
+
+                document.getElementById('cart-items-container')?.addEventListener('click', (e) => {
+                    const qtyBtn = e.target.closest('.cart-qty-btn');
+                    if (qtyBtn) {
+                        updateCartQty(qtyBtn.dataset.lineKey, parseInt(qtyBtn.dataset.delta, 10));
+                        return;
+                    }
+                    const remBtn = e.target.closest('.cart-remove-btn');
+                    if (remBtn) {
+                        removeFromCart(remBtn.dataset.lineKey);
+                    }
+                });
+
+                document.getElementById('checkout-btn')?.addEventListener('click', openCheckoutModal);
+
+                // Checkout Modal Events
+                document.querySelectorAll('.pay-method-btn').forEach(btn => {
+                    btn.addEventListener('click', () => selectPaymentMethod(btn.dataset.payMethod));
+                });
+                document.getElementById('cash-tendered-input')?.addEventListener('input', calculateChange);
+                document.getElementById('payment-ref-input')?.addEventListener('input', validateDigitalPayment);
+                document.querySelectorAll('.quick-cash-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const val = btn.dataset.quickCash;
+                        const totals = calculateCartTotals();
+                        const input = document.getElementById('cash-tendered-input');
+                        if (!input) return;
+                        input.value = val === 'exact' ? totals.grandTotal.toFixed(2) : Number(val).toFixed(2);
+                        calculateChange();
+                    });
+                });
+                document.getElementById('confirm-sale-btn')?.addEventListener('click', processSale);
+                document.getElementById('print-receipt-btn')?.addEventListener('click', triggerThermalReceiptPrint);
+
+                // Option Selector Modal Events
+                document.getElementById('opt-modal-groups')?.addEventListener('change', (e) => {
+                    if (e.target.classList.contains('opt-choice-input')) {
+                        updateOptionModalPrice();
+                    }
+                });
+                document.getElementById('opt-qty-minus-btn')?.addEventListener('click', () => {
+                    if (state.configuringQty > 1) {
+                        state.configuringQty -= 1;
+                        document.getElementById('opt-modal-qty').textContent = String(state.configuringQty);
+                        updateOptionModalPrice();
+                    }
+                });
+                document.getElementById('opt-qty-plus-btn')?.addEventListener('click', () => {
+                    if (!state.configuringProductId) return;
+                    state.configuringQty += 1;
+                    document.getElementById('opt-modal-qty').textContent = String(state.configuringQty);
+                    updateOptionModalPrice();
+                });
+                document.getElementById('confirm-configured-item-btn')?.addEventListener('click', confirmAddConfiguredItem);
+
+                // Menu Catalog Table Events
+                document.getElementById('inventory-search')?.addEventListener('input', renderInventoryTable);
+                document.getElementById('inventory-table-body')?.addEventListener('click', (e) => {
+                    const editBtn = e.target.closest('.inv-edit-btn');
+                    if (editBtn) {
+                        openProductModal(editBtn.dataset.editId);
+                        return;
+                    }
+                    const delBtn = e.target.closest('.inv-delete-btn');
+                    if (delBtn) {
+                        deleteProductById(delBtn.dataset.deleteId);
+                    }
+                });
+
+                // Product Modal Photo Upload, Visual Picker & Options Builder
+                document.getElementById('trigger-photo-upload-btn')?.addEventListener('click', () => {
+                    document.getElementById('prod-photo-upload')?.click();
+                });
+
+                document.getElementById('prod-photo-upload')?.addEventListener('change', async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    try {
+                        const compressedDataUrl = await compressImageFile(file);
+                        state.draftCustomImage = compressedDataUrl;
+                        renderVisualPickerAndPreview();
+                        showToast('Product photo uploaded!');
+                    } catch (err) {
+                        showToast('Could not load image file.', 'error');
+                    }
+                    e.target.value = '';
+                });
+
+                document.getElementById('remove-photo-btn')?.addEventListener('click', () => {
+                    state.draftCustomImage = '';
+                    renderVisualPickerAndPreview();
+                    showToast('Photo removed. Using selected icon.');
+                });
+
+                document.getElementById('visual-icon-picker-grid')?.addEventListener('click', (e) => {
+                    const btn = e.target.closest('.visual-icon-btn');
+                    if (!btn) return;
+                    state.draftCustomImage = '';
+                    document.getElementById('prod-visual').value = btn.dataset.visualKey || 'latte';
+                    renderVisualPickerAndPreview();
+                });
+
+                document.getElementById('preset-coffee-addons-btn')?.addEventListener('click', () => {
+                    state.draftOptionGroups.push(structuredClone(COFFEE_ADDONS_GROUP));
+                    renderOptionGroupsBuilder();
+                });
+                document.getElementById('preset-size-btn')?.addEventListener('click', () => {
+                    state.draftOptionGroups.push({
+                        id: 'grp_' + Date.now(),
+                        name: 'Size',
+                        type: 'single',
+                        choices: [
+                            { id: 'c1', label: 'Regular (16oz)', priceDelta: 0 },
+                            { id: 'c2', label: 'Large (22oz)', priceDelta: 25 }
+                        ]
+                    });
+                    renderOptionGroupsBuilder();
+                });
+                document.getElementById('add-custom-option-group-btn')?.addEventListener('click', () => {
+                    state.draftOptionGroups.push({
+                        id: 'grp_' + Date.now(),
+                        name: 'Custom Option',
+                        type: 'multiple',
+                        choices: [{ id: 'c1', label: 'Extra Topping', priceDelta: 20 }]
+                    });
+                    renderOptionGroupsBuilder();
+                });
+
+                document.getElementById('product-options-builder')?.addEventListener('input', (e) => {
+                    if (e.target.classList.contains('opt-group-field')) {
+                        const gIdx = parseInt(e.target.dataset.g, 10);
+                        const field = e.target.dataset.field;
+                        if (state.draftOptionGroups[gIdx]) state.draftOptionGroups[gIdx][field] = e.target.value;
+                    } else if (e.target.classList.contains('opt-choice-field')) {
+                        const gIdx = parseInt(e.target.dataset.g, 10);
+                        const cIdx = parseInt(e.target.dataset.c, 10);
+                        const field = e.target.dataset.field;
+                        const choice = state.draftOptionGroups[gIdx]?.choices[cIdx];
+                        if (choice) {
+                            choice[field] = field === 'priceDelta' ? (parseFloat(e.target.value) || 0) : e.target.value;
+                        }
+                    }
+                });
+
+                document.getElementById('product-options-builder')?.addEventListener('change', (e) => {
+                    if (e.target.classList.contains('opt-group-field') && e.target.dataset.field === 'type') {
+                        const gIdx = parseInt(e.target.dataset.g, 10);
+                        if (state.draftOptionGroups[gIdx]) state.draftOptionGroups[gIdx].type = e.target.value;
+                    }
+                });
+
+                document.getElementById('product-options-builder')?.addEventListener('click', (e) => {
+                    const remGrp = e.target.closest('.remove-group-btn');
+                    if (remGrp) {
+                        state.draftOptionGroups.splice(parseInt(remGrp.dataset.g, 10), 1);
+                        renderOptionGroupsBuilder();
+                        return;
+                    }
+                    const addCh = e.target.closest('.add-choice-btn');
+                    if (addCh) {
+                        const gIdx = parseInt(addCh.dataset.g, 10);
+                        state.draftOptionGroups[gIdx]?.choices.push({ id: 'opt_' + Date.now(), label: '', priceDelta: 0 });
+                        renderOptionGroupsBuilder();
+                        return;
+                    }
+                    const remCh = e.target.closest('.remove-choice-btn');
+                    if (remCh) {
+                        const gIdx = parseInt(remCh.dataset.g, 10);
+                        const cIdx = parseInt(remCh.dataset.c, 10);
+                        const grp = state.draftOptionGroups[gIdx];
+                        if (grp) {
+                            grp.choices.splice(cIdx, 1);
+                            if (grp.choices.length === 0) state.draftOptionGroups.splice(gIdx, 1);
+                            renderOptionGroupsBuilder();
+                        }
+                    }
+                });
+
+                document.getElementById('product-form')?.addEventListener('submit', handleSaveProductSubmit);
+
+                // Sales Reports, PDF/CSV Export & Transaction Delete/Clear
+                document.getElementById('sales-search')?.addEventListener('input', renderSalesTable);
+                document.getElementById('sales-method-filter')?.addEventListener('change', renderSalesTable);
+                document.getElementById('export-pdf-btn')?.addEventListener('click', exportSalesToPDF);
+                document.getElementById('export-csv-btn')?.addEventListener('click', exportSalesCSV);
+                document.getElementById('clear-all-sales-btn')?.addEventListener('click', clearAllTransactions);
+
+                document.getElementById('sales-table-body')?.addEventListener('click', (e) => {
+                    const viewBtn = e.target.closest('.tx-view-btn');
+                    if (viewBtn) {
+                        const tx = state.transactions.find(t => t.receiptNo === viewBtn.dataset.receiptNo);
+                        if (tx) showReceiptModal(tx);
+                        return;
+                    }
+                    const delBtn = e.target.closest('.tx-delete-btn');
+                    if (delBtn) {
+                        deleteSingleTransaction(delBtn.dataset.deleteOr);
+                    }
+                });
+
+                // Universal Modal Close Buttons & Backdrop/Escape Handlers
+                document.querySelectorAll('[data-close-modal]').forEach(btn => {
+                    btn.addEventListener('click', () => closeModalById(btn.dataset.closeModal));
+                });
+
+                ['checkout-modal', 'receipt-modal', 'product-modal', 'option-selector-modal', 'custom-dialog-modal', 'wifi-orders-modal', 'wifi-setup-modal'].forEach(modalId => {
+                    const modalEl = document.getElementById(modalId);
+                    modalEl?.addEventListener('click', (e) => {
+                        if (e.target === modalEl) closeModalById(modalId);
+                    });
+                });
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        ['custom-dialog-modal', 'option-selector-modal', 'product-modal', 'checkout-modal', 'receipt-modal', 'wifi-orders-modal', 'wifi-setup-modal'].forEach(closeModalById);
+                    }
+                });
+            }
+
+            // =====================================================================
+            // 14. INITIALIZE ON DOM READY
+            // =====================================================================
+            function init() {
+                initLockScreen();
+                loadPosWifiConfig();
+                loadState();
+                bindEvents();
+                syncOrderControlsUI();
+                renderAll();
+                pushCatalogToSupabase();
+                startWifiOrdersListener();
+                updateClock();
+                setInterval(updateClock, 1000);
+                if (window.lucide) lucide.createIcons();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+</body>
+</html>
